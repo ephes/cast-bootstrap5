@@ -366,6 +366,7 @@ export default class CastSearchTypeahead {
     const key = this.buildKey();
     const cached = this.cache.get(key);
     if (cached) {
+      this.setCache(key, cached);
       this.applyResponse(cached, key);
       return;
     }
@@ -541,7 +542,15 @@ export default class CastSearchTypeahead {
 
   private buildUrl(key: string): string {
     const url = new URL(this.url, window.location.href);
-    url.search = key;
+    const params = new URLSearchParams(key);
+    for (const name of ["search", ...FACET_NAMES]) {
+      const value = params.get(name);
+      if (value) {
+        url.searchParams.set(name, value);
+      } else {
+        url.searchParams.delete(name);
+      }
+    }
     return url.toString();
   }
 

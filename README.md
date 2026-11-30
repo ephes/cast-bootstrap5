@@ -81,6 +81,10 @@ credentials. Redirects, including same-origin login redirects, fail back to ordi
 form search; configure the final endpoint directly. Responses rejected for their
 status, redirect or final URL have their unread bodies cancelled immediately.
 Cleanup is not awaited and cannot delay or replace the ordinary search fallback.
+Suggestion requests preserve fixed query parameters on the configured endpoint,
+including repeated values. Typeahead supplies `search`, `date_facets`,
+`tag_facets` and `category_facets` from the form and removes any of those
+parameters whose value is empty.
 Both readers require valid UTF-8, including across stream chunks. Invalid bytes or a truncated character
 reject the whole response before caching or changing the page.
 Each suggestion request accumulates at most 64 KiB of response-body bytes through a
@@ -95,7 +99,9 @@ usable. Superseded requests are cancelled silently. Removing the modal element f
 the page disconnects typeahead and cancels its request and deadline timer.
 Disconnecting clears the rendered options, active selection and status message.
 After reconnecting, cached suggestions can be reused for a matching query and
-filter selection.
+filter selection. The cache holds up to 50 responses. Reusing a response makes
+it the most recently used entry. When the cache is full, a new response evicts
+the least recently used entry.
 Closing the modal cancels queued and in-flight facet and suggestion requests,
 clears loading indicators and closes the suggestion list. Late responses cannot
 change filters or announce results. Reopening reconnects suggestions once and
