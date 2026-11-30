@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve fixed endpoint query parameters in typeahead suggestion requests.
+
 - Keep facet groups expanded during modal refreshes and restore keyboard focus
   to the expansion toggle or the group's “All” link when the toggle is hidden.
 

@@ -24,7 +24,8 @@ function setup(
       oneAvailable: string;
       manyAvailable: string;
     }>;
-  } = {}
+  } = {},
+  endpoint = "/cast/api/search-suggestions/1/"
 ) {
   document.body.innerHTML = `
     <form action="/blog/">
@@ -42,7 +43,7 @@ function setup(
   const status = document.querySelector("[data-cast-suggestion-status]") as HTMLElement;
   const loading = document.querySelector("[data-cast-suggestion-loading]") as HTMLElement;
   const controller = new CastSearchTypeahead(
-    "/cast/api/search-suggestions/1/",
+    endpoint,
     { input, form, listbox, status, loading },
     actions
   );
@@ -676,10 +677,15 @@ describe("CastSearchTypeahead", () => {
     expect(listbox.textContent).toContain("Python newest");
   });
 
-  it("keys cached results by facets and clears old destinations when facets change", async () => {
-    const fetchMock = vi.fn().mockImplementation(() => response("py", pythonSuggestions));
+  it("preserves fixed endpoint parameters and keys cached results by facets", async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>()
+      .mockImplementationOnce(() => response("py", pythonSuggestions))
+      .mockImplementationOnce(() => response("py", [{ id: 3, title: "Django", url: "/django/" }]));
     vi.stubGlobal("fetch", fetchMock);
-    const { controller, input, form, listbox } = setup();
+    const endpoint = "/cast/api/search-suggestions/1/?locale=de&corpus=posts&corpus=episodes"
+      + "&search=stale&search=older&tag_facets=stale&category_facets=stale";
+    const { controller, input, form, listbox } = setup({}, endpoint);
+    const tag = form.querySelector<HTMLInputElement>('input[name="tag_facets"]')!;
 
     input.value = "py";
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -693,7 +699,7 @@ describe("CastSearchTypeahead", () => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    (form.querySelector('input[name="tag_facets"]') as HTMLInputElement).value = "django";
+    tag.value = "django";
     controller.facetStateChanged();
 
     expect(listbox.hidden).toBe(true);
@@ -706,8 +712,23 @@ describe("CastSearchTypeahead", () => {
     await Promise.resolve();
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const refreshed = new URL(fetchMock.mock.calls[1][0] as string);
-    expect(refreshed.searchParams.get("tag_facets")).toBe("django");
+    for (const [index, selectedTag] of ["python", "django"].entries()) {
+      const params = new URL(fetchMock.mock.calls[index][0]).searchParams;
+      expect(params.get("locale")).toBe("de");
+      expect(params.getAll("corpus")).toEqual(["posts", "episodes"]);
+      expect(params.getAll("search")).toEqual(["py"]);
+      expect(params.getAll("tag_facets")).toEqual([selectedTag]);
+      expect(params.has("category_facets")).toBe(false);
+    }
+
+    expect(listbox.textContent).toContain("Django");
+
+    tag.value = "python";
+    controller.facetStateChanged();
+    expect(listbox.hidden).toBe(false);
+    expect(listbox.textContent).toContain("Python newest");
+    await vi.advanceTimersByTimeAsync(225);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("ignores an old non-abort failure during the next query debounce", async () => {

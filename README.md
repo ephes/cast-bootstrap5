@@ -81,6 +81,10 @@ credentials. Redirects, including same-origin login redirects, fail back to ordi
 form search; configure the final endpoint directly. Responses rejected for their
 status, redirect or final URL have their unread bodies cancelled immediately.
 Cleanup is not awaited and cannot delay or replace the ordinary search fallback.
+Suggestion requests preserve fixed query parameters on the configured endpoint,
+including repeated values. Typeahead supplies `search`, `date_facets`,
+`tag_facets` and `category_facets` from the form and removes any of those
+parameters whose value is empty.
 Both readers require valid UTF-8, including across stream chunks. Invalid bytes or a truncated character
 reject the whole response before caching or changing the page.
 Each suggestion request accumulates at most 64 KiB of response-body bytes through a
