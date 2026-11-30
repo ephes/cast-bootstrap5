@@ -252,6 +252,8 @@ paging navigation takes precedence even after it has settled.
 When `HX-Retarget` or a `htmx:beforeSwap` listener directs a response outside
 the paging area, the theme releases the original paging mask after dispatch
 and refreshes player presence without waiting for the other target to settle.
+A target that contains the paging area replaces it, so the mask stays until
+that swap settles.
 A late transition, settle, error or unmask timer from an
 older request cannot clear the newer request's state, even after the paging
 element is replaced.

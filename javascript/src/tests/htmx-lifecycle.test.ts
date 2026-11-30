@@ -234,6 +234,31 @@ test('a later beforeSwap retarget releases the paging mask when the new target d
   expect(area.querySelector('podlove-player')).not.toBeNull();
 });
 
+test('a beforeSwap retarget to an ancestor of the paging area keeps the mask during a delayed swap', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<main id="main"><div id="paging-area"><podlove-player></podlove-player></div></main>';
+  const api = htmx();
+  initPagingContentVisibility();
+  const area = document.getElementById('paging-area')!;
+  const main = document.getElementById('main')!;
+  const mask = 'data-cast-paging-mask-active';
+  document.addEventListener('htmx:before-swap', event => {
+    (event as CustomEvent<{ target: Element }>).detail.target = main;
+  }, { once: true });
+
+  const request = api.ajax('GET', '/next', { target: area, swap: 'innerHTML swap:100ms settle:0ms' });
+  ControlledXHR.requests[0].finish('<div id="paging-area"><p>Next page</p></div>');
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(area.isConnected).toBe(true);
+  expect(area.getAttribute(mask)).toBe('true');
+
+  vi.advanceTimersByTime(100);
+  await request;
+  expect(area.isConnected).toBe(false);
+  expect(main.textContent).toBe('Next page');
+});
+
 test('a synchronous HTMX outerHTML replacement retains the paging mask through settle', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = '<div id="paging-area"><podlove-player></podlove-player></div>';

@@ -288,8 +288,10 @@ export function initPagingContentVisibility(): void {
       // Keep the original area for synchronous outerHTML swaps.
       const pagingArea = getPagingArea();
       const originalTarget = detail.target;
+      // A target that contains the paging area replaces it, so it keeps the mask.
       const isInsidePagingArea = (target: EventTarget | null | undefined) =>
-        target instanceof Node && pagingArea?.contains(target);
+        target instanceof Node && !!pagingArea &&
+        (pagingArea.contains(target) || target.contains(pagingArea));
       const originallyInside = isInsidePagingArea(originalTarget);
       // Later listeners can veto the swap or change its target.
       const generation = requestGeneration;
