@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep the standalone ordering select usable when Bootstrap's Dropdown plugin
+  is unavailable.
+
 - Scope cached search facet counts to the current endpoint after reconnecting.
 
 - Resume interrupted facet updates when a reconnected search modal is reopened.

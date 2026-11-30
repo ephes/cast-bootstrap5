@@ -577,7 +577,11 @@ npx vite
 
 ## Ordering dropdown outside the search modal
 
-Outside the search modal, the enhanced ordering dropdown preserves the native select's disabled options
+Outside the search modal, the native ordering select stays visible and usable
+when Bootstrap's Dropdown plugin is unavailable at initialization. The default
+templates load the deferred Bootstrap bundle before the filter module initializes.
+Custom templates should keep that order to enable the enhanced dropdown.
+The enhanced dropdown preserves the native select's disabled options
 and disabled optgroups. Disabled selects (including those in disabled fieldsets)
 remain visible as native controls when disabled at initialization. The dropdown
 observes live option/optgroup additions,

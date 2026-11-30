@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { initOrderingDropdowns } from "@/ordering/ordering-dropdown";
@@ -17,6 +17,12 @@ function buildOrderingMarkup(withLabelId = false): string {
 }
 
 describe("ordering-dropdown", () => {
+  beforeEach(() => {
+    vi.stubGlobal("bootstrap", { Dropdown: { getInstance: () => null } });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
   it("reconciles live option identities, labels, order and disabled groups", async () => {
     document.body.innerHTML = `<form>${buildOrderingMarkup()}</form>`;
     initOrderingDropdowns();
