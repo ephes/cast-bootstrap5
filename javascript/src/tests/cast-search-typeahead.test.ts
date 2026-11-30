@@ -731,6 +731,43 @@ describe("CastSearchTypeahead", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps a recently hit suggestion set when the cache reaches capacity", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      const query = new URL(url).searchParams.get("search")!;
+      return response(query, [{ id: 1, title: query, url: "/post/" }]);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { input, listbox } = setup();
+    const capacity = 50;
+
+    async function search(index: number) {
+      const query = `post ${index}`;
+      input.value = query;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(225);
+      expect(listbox.querySelector("[role=option]")?.textContent).toBe(query);
+    }
+
+    for (let index = 0; index < capacity; index += 1) {
+      await search(index);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(capacity);
+
+    await search(0);
+    expect(fetchMock).toHaveBeenCalledTimes(capacity);
+    await search(capacity);
+    expect(fetchMock).toHaveBeenCalledTimes(capacity + 1);
+
+    await search(0);
+    for (let index = 2; index <= capacity; index += 1) {
+      await search(index);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(capacity + 1);
+
+    await search(1);
+    expect(fetchMock).toHaveBeenCalledTimes(capacity + 2);
+  });
+
   it("ignores an old non-abort failure during the next query debounce", async () => {
     let rejectFirst: ((reason: Error) => void) | undefined;
     const fetchMock = vi

@@ -366,6 +366,7 @@ export default class CastSearchTypeahead {
     const key = this.buildKey();
     const cached = this.cache.get(key);
     if (cached) {
+      this.setCache(key, cached);
       this.applyResponse(cached, key);
       return;
     }
