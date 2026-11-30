@@ -1,7 +1,13 @@
 export async function readBoundedJson(response: Response, signal: AbortSignal, maxBytes: number): Promise<unknown> {
   if (!response.body) throw new Error("Missing response body");
   const reader = response.body.getReader();
-  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  const cancel = () => {
+    try {
+      void reader.cancel().catch(() => undefined);
+    } catch {
+      // Cancellation is best effort. Preserve the read error.
+    }
+  };
   signal.addEventListener("abort", cancel, { once: true });
   try {
     // Bound decoded network bytes independently of Content-Length or compression.
@@ -22,6 +28,10 @@ export async function readBoundedJson(response: Response, signal: AbortSignal, m
     throw error;
   } finally {
     signal.removeEventListener("abort", cancel);
-    reader.releaseLock();
+    try {
+      reader.releaseLock();
+    } catch {
+      // Lock cleanup must preserve the read error or decoded result.
+    }
   }
 }

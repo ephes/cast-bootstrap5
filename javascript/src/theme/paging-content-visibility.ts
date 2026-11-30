@@ -285,11 +285,22 @@ export function initPagingContentVisibility(): void {
         return;
       }
 
-      // Read HTMX's decision after later listeners can override shouldSwap.
+      // Keep the original area for synchronous outerHTML swaps.
+      const pagingArea = getPagingArea();
+      const originalTarget = detail.target;
+      // A target that contains the paging area replaces it, so it keeps the mask.
+      const isInsidePagingArea = (target: EventTarget | null | undefined) =>
+        target instanceof Node && !!pagingArea &&
+        (pagingArea.contains(target) || target.contains(pagingArea));
+      const originallyInside = isInsidePagingArea(originalTarget);
+      // Later listeners can veto the swap or change its target.
       const generation = requestGeneration;
       queueMicrotask(() => {
+        const target = detail.target;
+        const staysInPagingArea = isInsidePagingArea(target) ||
+          (target === originalTarget && originallyInside);
         if (generation === requestGeneration && xhr === activeRequest &&
-            (detail.shouldSwap === false || event.defaultPrevented)) {
+            (detail.shouldSwap === false || event.defaultPrevented || !staysInPagingArea)) {
           retireRequest();
         }
       });
@@ -300,7 +311,6 @@ export function initPagingContentVisibility(): void {
 
   if (!afterSettleHandler) {
     afterSettleHandler = (event: Event) => {
-      // The response can retarget a request that already owns the paging mask.
       if (!ownsRequest(event)) {
         return;
       }

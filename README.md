@@ -93,7 +93,9 @@ standard stream reader before JSON parsing, independently of Content-Length
 and uses the same unavailable/fallback behavior; oversized responses are never
 cached. This also bounds large suggestion titles and each cached response.
 Each suggestion request has a five-second total deadline, including reading the
-JSON response. Cancellation also cancels the body reader. A timeout clears the loading indicator and announces that
+JSON response. Cancellation also attempts to cancel the body reader. For both
+suggestions and facets, reader cleanup preserves the original read error or
+the decoded result. A timeout clears the loading indicator and announces that
 suggestions are unavailable; ordinary Enter and submit-button searches remain
 usable. Superseded requests are cancelled silently. Removing the modal element from
 the page disconnects typeahead and cancels its request and deadline timer.
@@ -247,9 +249,12 @@ Each request owns its state through HTMX's public `detail.xhr` identity.
 When `HX-Retarget` directs a current response into `#paging-area`, the theme
 masks mounted players before the swap and skips the view transition. A newer
 paging navigation takes precedence even after it has settled.
-When `HX-Retarget` directs a response elsewhere, its settle event still
-releases the original paging mask and refreshes player presence in the
-current paging area. A late transition, settle, error or unmask timer from an
+When `HX-Retarget` or a `htmx:beforeSwap` listener directs a response outside
+the paging area, the theme releases the original paging mask after dispatch
+and refreshes player presence without waiting for the other target to settle.
+A target that contains the paging area replaces it, so the mask stays until
+that swap settles.
+A late transition, settle, error or unmask timer from an
 older request cannot clear the newer request's state, even after the paging
 element is replaced.
 

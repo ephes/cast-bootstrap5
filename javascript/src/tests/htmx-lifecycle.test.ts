@@ -178,7 +178,7 @@ test('a later HTMX beforeSwap listener can opt a paging 204 into a delayed swap'
   expect(area.hasAttribute(mask)).toBe(false);
 });
 
-test('real HTMX retargeted settle releases the paging mask and refreshes player presence', async () => {
+test('real HTMX retargeting releases the paging mask and refreshes player presence before settle', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = `
     <button id="next"></button><button id="unrelated"></button>
@@ -189,7 +189,7 @@ test('real HTMX retargeted settle releases the paging mask and refreshes player 
   const area = document.getElementById('paging-area')!;
   const mask = 'data-cast-paging-mask-active';
   const presence = 'data-cast-podlove-present';
-  const paging = api.ajax('GET', '/next', { source: '#next', target: area, swap: 'innerHTML settle:0ms' });
+  const paging = api.ajax('GET', '/next', { source: '#next', target: area, swap: 'innerHTML settle:400ms' });
   expect(area.getAttribute(mask)).toBe('true');
 
   const unrelated = api.ajax('GET', '/player', {
@@ -207,9 +207,74 @@ test('real HTMX retargeted settle releases the paging mask and refreshes player 
   await paging;
   expect(document.getElementById('response-target')!.textContent).toBe('Retargeted response');
   expect(area.textContent).toBe('Player removed');
-  vi.advanceTimersByTime(300);
   expect(area.hasAttribute(mask)).toBe(false);
   expect(area.hasAttribute(presence)).toBe(false);
+});
+
+test('a later beforeSwap retarget releases the paging mask when the new target disappears', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<div id="paging-area"><podlove-player></podlove-player></div><aside id="panel"></aside>';
+  const api = htmx();
+  initPagingContentVisibility();
+  const area = document.getElementById('paging-area')!;
+  const panel = document.getElementById('panel')!;
+  const mask = 'data-cast-paging-mask-active';
+  document.addEventListener('htmx:before-swap', event => {
+    (event as CustomEvent<{ target: Element }>).detail.target = panel;
+  }, { once: true });
+
+  const request = api.ajax('GET', '/next', { target: area, swap: 'innerHTML settle:400ms' });
+  expect(area.getAttribute(mask)).toBe('true');
+  ControlledXHR.requests[0].finish('<p>Panel response</p>');
+  expect(panel.textContent).toBe('Panel response');
+  panel.remove();
+  await request;
+
+  expect(area.hasAttribute(mask)).toBe(false);
+  expect(area.querySelector('podlove-player')).not.toBeNull();
+});
+
+test('a beforeSwap retarget to an ancestor of the paging area keeps the mask during a delayed swap', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<main id="main"><div id="paging-area"><podlove-player></podlove-player></div></main>';
+  const api = htmx();
+  initPagingContentVisibility();
+  const area = document.getElementById('paging-area')!;
+  const main = document.getElementById('main')!;
+  const mask = 'data-cast-paging-mask-active';
+  document.addEventListener('htmx:before-swap', event => {
+    (event as CustomEvent<{ target: Element }>).detail.target = main;
+  }, { once: true });
+
+  const request = api.ajax('GET', '/next', { target: area, swap: 'innerHTML swap:100ms settle:0ms' });
+  ControlledXHR.requests[0].finish('<div id="paging-area"><p>Next page</p></div>');
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(area.isConnected).toBe(true);
+  expect(area.getAttribute(mask)).toBe('true');
+
+  vi.advanceTimersByTime(100);
+  await request;
+  expect(area.isConnected).toBe(false);
+  expect(main.textContent).toBe('Next page');
+});
+
+test('a synchronous HTMX outerHTML replacement retains the paging mask through settle', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<div id="paging-area"><podlove-player></podlove-player></div>';
+  const api = htmx();
+  initPagingContentVisibility();
+  const area = document.getElementById('paging-area')!;
+  const mask = 'data-cast-paging-mask-active';
+
+  const request = api.ajax('GET', '/next', { target: area, swap: 'outerHTML settle:0ms' });
+  ControlledXHR.requests[0].finish('<div id="paging-area"><p>Next page</p></div>');
+  await request;
+
+  expect(area.isConnected).toBe(false);
+  expect(area.getAttribute(mask)).toBe('true');
+  vi.advanceTimersByTime(300);
+  expect(area.hasAttribute(mask)).toBe(false);
 });
 
 test.each(['transition', 'plain', 'veto'])('a real HTMX response retargeted into paging masks the player: %s', async mode => {
