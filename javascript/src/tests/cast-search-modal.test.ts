@@ -1576,9 +1576,15 @@ describe("cast-search-modal", () => {
     }
   });
 
-  it("uses the reconnected facet endpoint and reuses its cache across ordering changes", async () => {
+  it.each(["path", "query"])("scopes the reconnected facet cache by endpoint %s across ordering changes", async (scope) => {
     vi.useFakeTimers();
-    document.body.innerHTML = buildModalMarkup({ dynamic: true });
+    const fixedParams = "&section=articles&section=episodes&mode=other&mode=duplicate&search=stale&tag_facets=stale&date_facets=stale&category_facets=stale&o=stale";
+    const endpoint = (scopeValue: string) => `/api/facet_counts/1/?scope=${scopeValue}${fixedParams}#fragment`;
+    const markup = buildModalMarkup({ dynamic: true });
+    document.body.innerHTML = scope === "query"
+      ? markup.replace("/api/facet_counts/1/", endpoint("original").replaceAll("&", "&amp;"))
+        .replace('category_facets=til" class="selected"', 'category_facets=til"')
+      : markup;
     const facets = (count: number) => ({ mode: "modal", result_count: count, groups: {
       tag_facets: { selected: "python", all_count: count, options: [{ slug: "python", name: "Python", count }] },
     } });
@@ -1603,7 +1609,7 @@ describe("cast-search-modal", () => {
     expect(tags.textContent).toContain("Python (7)");
 
     modal.remove();
-    modal.setAttribute("data-cast-dynamic-facets-url", "/api/facet_counts/2/");
+    modal.setAttribute("data-cast-dynamic-facets-url", scope === "query" ? endpoint("current") : "/api/facet_counts/2/");
     tags.querySelector("a.selected")!.textContent = "Python (3)";
     document.body.append(modal);
     modal.openModal();
@@ -1612,8 +1618,24 @@ describe("cast-search-modal", () => {
     const originalUrl = new URL(fetchMock.mock.calls[0][0]);
     const currentUrl = new URL(fetchMock.mock.calls[1][0]);
     expect(originalUrl.pathname).toBe("/api/facet_counts/1/");
-    expect(currentUrl.pathname).toBe("/api/facet_counts/2/");
-    expect(currentUrl.search).toBe(originalUrl.search);
+    if (scope === "query") {
+      expect(currentUrl.pathname).toBe(originalUrl.pathname);
+      expect(originalUrl.searchParams.get("scope")).toBe("original");
+      expect(currentUrl.searchParams.get("scope")).toBe("current");
+      for (const url of [originalUrl, currentUrl]) {
+        expect(url.hash).toBe("");
+        expect(url.searchParams.getAll("section")).toEqual(["articles", "episodes"]);
+        expect(url.searchParams.getAll("mode")).toEqual(["modal"]);
+        expect(url.searchParams.getAll("search")).toEqual(["python"]);
+        expect(url.searchParams.getAll("tag_facets")).toEqual(["python"]);
+        expect(url.searchParams.has("category_facets")).toBe(false);
+        expect(url.searchParams.has("date_facets")).toBe(false);
+        expect(url.searchParams.getAll("o")).toEqual([ordering.value]);
+      }
+    } else {
+      expect(currentUrl.pathname).toBe("/api/facet_counts/2/");
+      expect(currentUrl.search).toBe(originalUrl.search);
+    }
     expect(tags.textContent).toContain("Python (3)");
     expect(tags.textContent).not.toContain("Python (7)");
     finishCurrentRequest(new Response(JSON.stringify(facets(11))));
@@ -1810,6 +1832,51 @@ describe('bounded facet refresh and focus', () => {
       expect(Array.from(groups, el => el.innerHTML)).toEqual(before);
       expect(document.querySelector<HTMLInputElement>('input[name="tag_facets"]')!.value).toBe('python');
       expect(document.querySelector('[data-cast-facet-status]')!.textContent).toContain('Could not refresh');
+    }
+  });
+
+  it.each(["overflow", "fits", "focus moved"])("restores facet disclosure after refresh: %s", async (scenario) => {
+    vi.useFakeTimers();
+    document.body.innerHTML = buildModalMarkup({ dynamic: true });
+    let finishRequest!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(resolve => { finishRequest = resolve; })));
+
+    const modal = getModalElement();
+    modal.openModal();
+    const group = modal.querySelector<HTMLElement>('[data-cast-facet-group="tag_facets"]')!;
+    const getToggle = () => group.parentElement!.querySelector<HTMLButtonElement>("[data-cast-facet-toggle]")!;
+    const input = modal.querySelector<HTMLInputElement>('input[name="search"]')!;
+    input.value = "python";
+    input.dispatchEvent(new Event("input"));
+    await vi.advanceTimersByTimeAsync(FACET_DEBOUNCE_MS);
+
+    const oldToggle = getToggle();
+    oldToggle.focus();
+    oldToggle.click();
+    expect(oldToggle.getAttribute("aria-expanded")).toBe("true");
+    if (scenario === "focus moved") input.focus();
+
+    const options = [{ slug: "python", name: "Python", count: 1 }];
+    if (scenario !== "fits") options.push({ slug: "legacy", name: "Legacy", count: 1 });
+    finishRequest(await jsonResponse({ mode: "modal", result_count: 1, groups: {
+      tag_facets: { selected: "python", all_count: 1, options },
+    } }));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const toggle = getToggle();
+    expect(toggle).not.toBe(oldToggle);
+    expect(group.querySelectorAll("[hidden]")).toHaveLength(0);
+    if (scenario === "fits") {
+      expect(toggle.hidden).toBe(true);
+      expect(document.activeElement).toBe(group.querySelector(".cast-facet-all-option"));
+    } else {
+      expect(toggle.hidden).toBe(false);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.querySelector<HTMLElement>("[data-hide-text]")!.hidden).toBe(false);
+      expect(document.activeElement).toBe(scenario === "focus moved" ? input : toggle);
+      toggle.click();
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(group.querySelectorAll("[hidden]")).toHaveLength(1);
     }
   });
 

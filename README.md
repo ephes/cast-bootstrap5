@@ -289,7 +289,11 @@ usable, and a later filter or query change can retry. Superseding a request,
 closing the modal or removing it cancels pending work silently.
 If the same modal element is reconnected, reopening it restarts an interrupted
 facet update using the current form values.
-Cached counts are scoped to the resolved facet endpoint and current filters.
+Facet requests preserve fixed query parameters on the configured endpoint,
+including repeated values. The modal controls `mode` (always `modal`),
+`search`, `date_facets`, `tag_facets`, `category_facets` and `o`, removing
+unused values for those keys. Cached counts are scoped to the effective facet
+URL, including its fixed query parameters.
 Changing only the result ordering still allows the modal to reuse cached counts.
 
 Native form resets reconcile search text, ordering, facet selections and links
@@ -316,7 +320,10 @@ These limits are checked before caching, changing selections or building DOM.
 A refused update retains all current filters and ordinary form search; it does
 not silently truncate the result. A refreshed facet link keeps keyboard focus
 when that group still owns focus at commit. If the option disappears, focus
-returns to its “All” link. Focus moved to search or another control is preserved.
+returns to its “All” link. Refreshed groups retain their expanded or collapsed
+state. If the disclosure toggle had focus, focus moves to the refreshed toggle
+or to the group's “All” link when all options fit. Focus moved to search or
+another control is preserved.
 
 Collapsed facet groups keep selected options visible even past the configured
 limit (twelve by default), including after a dynamic refresh. Use “All” to remove

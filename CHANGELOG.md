@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Keep facet groups expanded during modal refreshes and restore keyboard focus
+  to the expansion toggle or the group's “All” link when the toggle is hidden.
+
+- Preserve fixed endpoint query parameters in search facet requests and scope
+  cached counts to those parameters.
+
 - Refresh standalone facet overflow and its count when the group's
   `data-limit` changes in place.
 
