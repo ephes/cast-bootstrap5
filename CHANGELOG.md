@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve search response errors and decoded results if stream reader cleanup
+  fails.
+
 - Release the paging mask promptly when HTMX retargets a paging response
   outside the paging area.
 

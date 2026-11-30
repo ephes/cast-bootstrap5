@@ -40,6 +40,42 @@ describe('bounded search JSON', () => {
     expect(body.locked).toBe(false);
   });
 
+  it.each([true, false])('keeps the JSON read outcome when releaseLock throws (oversized: %s)', async oversized => {
+    const bytes = new TextEncoder().encode('{}');
+    const reader = {
+      read: vi.fn()
+        .mockResolvedValueOnce({ done: false, value: bytes })
+        .mockResolvedValueOnce({ done: true }),
+      cancel: vi.fn().mockRejectedValue(new Error('Cannot cancel body')),
+      releaseLock: vi.fn(() => { throw new Error('Cannot release reader'); }),
+    };
+    const response = { body: { getReader: () => reader } } as unknown as Response;
+    const limit = oversized ? bytes.length - 1 : bytes.length;
+    const result = readBoundedJson(response, new AbortController().signal, limit);
+
+    if (oversized) {
+      await expect(result).rejects.toThrow('Response body too large');
+    } else {
+      await expect(result).resolves.toEqual({});
+    }
+    expect(reader.cancel).toHaveBeenCalledTimes(oversized ? 1 : 0);
+    expect(reader.releaseLock).toHaveBeenCalledOnce();
+  });
+
+  it('still attempts lock release when cancellation throws during read-error cleanup', async () => {
+    const error = new Error('Cannot read body');
+    const reader = {
+      read: vi.fn().mockRejectedValue(error),
+      cancel: vi.fn(() => { throw new Error('Cannot cancel body'); }),
+      releaseLock: vi.fn(),
+    };
+    const response = { body: { getReader: () => reader } } as unknown as Response;
+
+    await expect(readBoundedJson(response, new AbortController().signal, 64)).rejects.toBe(error);
+    expect(reader.cancel).toHaveBeenCalledOnce();
+    expect(reader.releaseLock).toHaveBeenCalledOnce();
+  });
+
   it.each(['https://foreign.invalid/search', 'javascript:alert(1)', 'http://user:secret@localhost/search'])(
     'refuses configured endpoint %s before fetch', async url => {
       const fetchMock = vi.fn();

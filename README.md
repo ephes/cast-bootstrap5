@@ -93,7 +93,9 @@ standard stream reader before JSON parsing, independently of Content-Length
 and uses the same unavailable/fallback behavior; oversized responses are never
 cached. This also bounds large suggestion titles and each cached response.
 Each suggestion request has a five-second total deadline, including reading the
-JSON response. Cancellation also cancels the body reader. A timeout clears the loading indicator and announces that
+JSON response. Cancellation also attempts to cancel the body reader. For both
+suggestions and facets, reader cleanup preserves the original read error or
+the decoded result. A timeout clears the loading indicator and announces that
 suggestions are unavailable; ordinary Enter and submit-button searches remain
 usable. Superseded requests are cancelled silently. Removing the modal element from
 the page disconnects typeahead and cancels its request and deadline timer.
