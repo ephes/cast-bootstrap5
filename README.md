@@ -320,7 +320,10 @@ These limits are checked before caching, changing selections or building DOM.
 A refused update retains all current filters and ordinary form search; it does
 not silently truncate the result. A refreshed facet link keeps keyboard focus
 when that group still owns focus at commit. If the option disappears, focus
-returns to its “All” link. Focus moved to search or another control is preserved.
+returns to its “All” link. Refreshed groups retain their expanded or collapsed
+state. If the disclosure toggle had focus, focus moves to the refreshed toggle
+or to the group's “All” link when all options fit. Focus moved to search or
+another control is preserved.
 
 Collapsed facet groups keep selected options visible even past the configured
 limit (twelve by default), including after a dynamic refresh. Use “All” to remove

@@ -213,10 +213,12 @@ export function initModalFacetToggles(modal: HTMLElement): void {
       return;
     }
 
+    const canHide = (item: HTMLElement, index: number): boolean =>
+      index >= limit && !item.matches(".selected") && !item.querySelector("a.selected");
+
     const applyExpandedState = (expanded: boolean): void => {
       items.forEach((item, index) => {
-        const selected = item.matches(".selected") || item.querySelector("a.selected") !== null;
-        item.hidden = !expanded && index >= limit && !selected;
+        item.hidden = !expanded && canHide(item, index);
       });
       toggle.setAttribute("aria-expanded", String(expanded));
 
@@ -230,8 +232,8 @@ export function initModalFacetToggles(modal: HTMLElement): void {
       }
     };
 
-    applyExpandedState(false);
-    toggle.hidden = !items.some((item) => item.hidden);
+    applyExpandedState(toggle.getAttribute("aria-expanded") === "true");
+    toggle.hidden = !items.some(canHide);
 
     toggle.addEventListener("click", () => {
       const expanded = toggle.getAttribute("aria-expanded") === "true";
@@ -1004,8 +1006,12 @@ export default class CastSearchModal extends HTMLElement {
     }
 
     const focused = document.activeElement;
-    const focusedLink = focused instanceof HTMLAnchorElement && this.modal.contains(focused) ? focused : null;
-    const focusedGroup = focusedLink?.closest<HTMLElement>("[data-cast-facet-group]");
+    const ownedFocus = this.modal.contains(focused) ? focused : null;
+    const focusedLink = ownedFocus instanceof HTMLAnchorElement ? ownedFocus : null;
+    const focusedToggle = ownedFocus?.matches("[data-cast-facet-toggle]");
+    const focusedGroup = focusedToggle
+      ? ownedFocus?.parentElement?.querySelector<HTMLElement>("[data-cast-facet-group]")
+      : focusedLink?.closest<HTMLElement>("[data-cast-facet-group]");
     const focusedName = focusedGroup ? getFacetGroupName(focusedGroup) : null;
     const focusedSlug = focusedLink && focusedName ? getFacetValueFromLink(focusedLink, focusedName) : null;
 
@@ -1029,13 +1035,17 @@ export default class CastSearchModal extends HTMLElement {
     this.expandActivePanels();
     this.applyNoResultsState(payload.result_count);
     // Restore only focus lost by this commit, after collapsed options are known.
-    if (focusedLink && !focusedLink.isConnected && focusedName && focusedSlug !== null
-        && document.activeElement === document.body) {
+    if (ownedFocus && !ownedFocus.isConnected && focusedName && document.activeElement === document.body) {
       const group = findFacetGroupElement(this.modal, focusedName);
+      const toggle = focusedToggle
+        ? group?.parentElement?.querySelector<HTMLElement>("[data-cast-facet-toggle]")
+        : null;
       const links = Array.from(group?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])
         .filter(link => !link.closest("[hidden]"));
-      const replacement = links.find(link => getFacetValueFromLink(link, focusedName) === focusedSlug)
-        ?? links.find(link => getFacetValueFromLink(link, focusedName) === "");
+      const replacement = toggle && !toggle.closest("[hidden]")
+        ? toggle
+        : links.find(link => getFacetValueFromLink(link, focusedName) === focusedSlug)
+          ?? links.find(link => getFacetValueFromLink(link, focusedName) === "");
       replacement?.focus({ preventScroll: true });
     }
   }
@@ -1086,7 +1096,7 @@ export default class CastSearchModal extends HTMLElement {
     optionsContainer.className = optionsContainerClassName;
     optionsContainer.appendChild(fragment);
     group.replaceChildren(optionsContainer);
-    this.resetFacetToggleForGroup(group);
+    this.resetFacetToggleForGroup(group, true);
 
     if (panel) {
       panel.open = panelWasOpen;
@@ -1211,7 +1221,7 @@ export default class CastSearchModal extends HTMLElement {
     return query ? `${actionUrl.pathname}?${query}` : actionUrl.pathname;
   }
 
-  private resetFacetToggleForGroup(group: HTMLElement): void {
+  private resetFacetToggleForGroup(group: HTMLElement, preserveExpansion = false): void {
     group.dataset.castFacetToggleReady = "";
 
     const toggle = group.parentElement?.querySelector<HTMLElement>("[data-cast-facet-toggle]");
@@ -1221,15 +1231,16 @@ export default class CastSearchModal extends HTMLElement {
 
     const cleanedToggle = toggle.cloneNode(true) as HTMLElement;
     cleanedToggle.hidden = true;
-    cleanedToggle.removeAttribute("aria-expanded");
-
-    const showText = cleanedToggle.querySelector<HTMLElement>("[data-show-text]");
-    const hideText = cleanedToggle.querySelector<HTMLElement>("[data-hide-text]");
-    if (showText) {
-      showText.hidden = false;
-    }
-    if (hideText) {
-      hideText.hidden = true;
+    if (!preserveExpansion) {
+      cleanedToggle.removeAttribute("aria-expanded");
+      const showText = cleanedToggle.querySelector<HTMLElement>("[data-show-text]");
+      const hideText = cleanedToggle.querySelector<HTMLElement>("[data-hide-text]");
+      if (showText) {
+        showText.hidden = false;
+      }
+      if (hideText) {
+        hideText.hidden = true;
+      }
     }
 
     toggle.replaceWith(cleanedToggle);

@@ -1835,6 +1835,51 @@ describe('bounded facet refresh and focus', () => {
     }
   });
 
+  it.each(["overflow", "fits", "focus moved"])("restores facet disclosure after refresh: %s", async (scenario) => {
+    vi.useFakeTimers();
+    document.body.innerHTML = buildModalMarkup({ dynamic: true });
+    let finishRequest!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(resolve => { finishRequest = resolve; })));
+
+    const modal = getModalElement();
+    modal.openModal();
+    const group = modal.querySelector<HTMLElement>('[data-cast-facet-group="tag_facets"]')!;
+    const getToggle = () => group.parentElement!.querySelector<HTMLButtonElement>("[data-cast-facet-toggle]")!;
+    const input = modal.querySelector<HTMLInputElement>('input[name="search"]')!;
+    input.value = "python";
+    input.dispatchEvent(new Event("input"));
+    await vi.advanceTimersByTimeAsync(FACET_DEBOUNCE_MS);
+
+    const oldToggle = getToggle();
+    oldToggle.focus();
+    oldToggle.click();
+    expect(oldToggle.getAttribute("aria-expanded")).toBe("true");
+    if (scenario === "focus moved") input.focus();
+
+    const options = [{ slug: "python", name: "Python", count: 1 }];
+    if (scenario !== "fits") options.push({ slug: "legacy", name: "Legacy", count: 1 });
+    finishRequest(await jsonResponse({ mode: "modal", result_count: 1, groups: {
+      tag_facets: { selected: "python", all_count: 1, options },
+    } }));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const toggle = getToggle();
+    expect(toggle).not.toBe(oldToggle);
+    expect(group.querySelectorAll("[hidden]")).toHaveLength(0);
+    if (scenario === "fits") {
+      expect(toggle.hidden).toBe(true);
+      expect(document.activeElement).toBe(group.querySelector(".cast-facet-all-option"));
+    } else {
+      expect(toggle.hidden).toBe(false);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.querySelector<HTMLElement>("[data-hide-text]")!.hidden).toBe(false);
+      expect(document.activeElement).toBe(scenario === "focus moved" ? input : toggle);
+      toggle.click();
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(group.querySelectorAll("[hidden]")).toHaveLength(1);
+    }
+  });
+
   it.each(['kept', 'removed', 'moved'])('preserves owned facet focus: %s', async (mode) => {
     vi.useFakeTimers();
     document.body.innerHTML = buildModalMarkup({ dynamic: true });

@@ -8,9 +8,14 @@ async function mountSearch(page: Page) {
       <input name="search" value="defaults"><ul id="suggestions" data-cast-search-suggestions hidden></ul>
       <div data-cast-suggestion-status></div><div data-cast-suggestion-loading hidden></div>
       <div class="cast-search-modal-body"><div data-cast-facet-loading hidden></div><div data-cast-facet-status></div>
-      <details open data-cast-filter-panel="tag_facets"><summary>Tags</summary><div data-cast-facet-group="tag_facets">
-      <div class="cast-date-facet-container"><a href="/blog/">All</a><a href="/blog/?tag_facets=synthetic" class="selected">Synthetic</a></div>
-      </div></details></div><div id="div_id_o"><select name="o"><option value="new" selected>New</option><option value="old">Old</option></select></div>
+      <details open data-cast-filter-panel="tag_facets"><summary>Tags</summary>
+      <div><div data-cast-facet-group="tag_facets" data-limit="2"><div class="cast-date-facet-container">
+      <div class="cast-date-facet-item"><a href="/blog/">All</a></div>
+      <div class="cast-date-facet-item"><a href="/blog/?tag_facets=synthetic" class="selected">Synthetic</a></div>
+      <div class="cast-date-facet-item"><a href="/blog/?tag_facets=extra">Extra</a></div>
+      </div></div><button type="button" data-cast-facet-toggle hidden>
+      <span data-show-text>Show all</span><span data-hide-text hidden>Show fewer</span>
+      </button></div></details></div><div id="div_id_o"><select name="o"><option value="new" selected>New</option><option value="old">Old</option></select></div>
       <button type="reset">Reset</button><button type="submit">Search</button><button data-cast-search-close type="button">Close</button>
       </form></div></div></cast-search-modal>`);
     (document.querySelector('cast-search-modal') as any).openModal();
@@ -51,6 +56,36 @@ for (const destination of ['/login/', 'https://foreign.invalid/login/', '/other-
     await expect(page.locator('[data-cast-facet-status]')).toHaveText('Filters updated.');
   });
 }
+
+test('keyboard disclosure survives a pending facet refresh', async ({ page }) => {
+  const { promise: responseReady, resolve: finishRequest } = Promise.withResolvers<void>();
+  await page.route('**/facets?*', async route => {
+    await responseReady;
+    await route.fulfill({ json: { ...facets, groups: { tag_facets: {
+      ...facets.groups.tag_facets,
+      options: [...facets.groups.tag_facets.options, { slug: 'extra', name: 'Extra', count: 1 }],
+    } } } });
+  });
+  await mountSearch(page);
+  const toggle = page.locator('[data-cast-facet-toggle]');
+  const extraLink = page.locator('[data-cast-facet-group] a[href*="tag_facets=extra"]');
+  const requested = page.waitForRequest('**/facets?*');
+  await page.locator('[name="search"]').fill('x');
+  await requested;
+  await expect(extraLink).toBeHidden();
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(extraLink).toBeVisible();
+
+  finishRequest();
+  await expect(page.locator('[data-cast-facet-status]')).toHaveText('Filters updated.');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(extraLink).toHaveText('Extra (1)');
+  await expect(extraLink).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(extraLink).toBeHidden();
+});
 
 test('native reset cancels streamed responses and uses defaults; cancelled and closed resets respect ownership', async ({ page }) => {
   await page.evaluate(() => {
