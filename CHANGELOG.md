@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh standalone facet overflow and its count when the group's
+  `data-limit` changes in place.
+
 - Keep the standalone ordering select usable when Bootstrap's Dropdown plugin
   is unavailable.
 

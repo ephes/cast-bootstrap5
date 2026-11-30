@@ -75,13 +75,15 @@ export function enhanceFacetGroup(group: HTMLElement): void {
     if (group.dataset.expanded === "true") applyCollapsed();
     else applyExpanded();
   };
-  // Observe only changes that can affect ownership/usability. Label writes
-  // produce child mutations too, so compare node identity before refreshing.
+  // Label writes produce child mutations too. Refresh only when the limit,
+  // toggle usability, or owned nodes change.
   const observer = new MutationObserver(() => {
-    if (isUsableToggle(toggle) !== usable || !currentChildrenMatch()) enhanceFacetGroup(group);
+    if (parseLimit(group) !== limit || isUsableToggle(toggle) !== usable || !currentChildrenMatch()) {
+      enhanceFacetGroup(group);
+    }
   });
   observer.observe(group, { childList: true, subtree: true, attributes: true,
-    attributeFilter: ["disabled", "aria-disabled", "inert", "type"] });
+    attributeFilter: ["disabled", "aria-disabled", "inert", "type", "data-limit"] });
   const dispose = (): void => {
     observer.disconnect();
     toggle?.removeEventListener("click", onClick);

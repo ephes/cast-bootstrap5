@@ -128,6 +128,43 @@ describe("facet-group", () => {
     expect(document.querySelectorAll(".cast-facet-item-hidden")).toHaveLength(0);
   });
 
+  it("refreshes overflow after changing the limit on the existing group", async () => {
+    document.body.innerHTML = buildFacetGroup(3);
+    runFilterEnhancements();
+    const group = document.querySelector<HTMLElement>("[data-cast-facet-group]")!;
+    const toggle = group.querySelector<HTMLButtonElement>("button")!;
+    const more = toggle.querySelector("[data-cast-facet-more]")!;
+    const selected = group.querySelector("a.selected")!.closest("li")!;
+    const hiddenItems = () => group.querySelectorAll(".cast-facet-item-hidden");
+
+    expect(more.textContent).toBe("Show all (1 more)");
+    group.dataset.limit = "1";
+    await Promise.resolve();
+    expect(hiddenItems()).toHaveLength(2);
+    expect(selected.classList.contains("cast-facet-item-hidden")).toBe(false);
+    expect(more.textContent).toBe("Show all (2 more)");
+
+    toggle.click();
+    expect(hiddenItems()).toHaveLength(0);
+    group.dataset.limit = "2";
+    await Promise.resolve();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(hiddenItems()).toHaveLength(0);
+
+    toggle.click();
+    expect(hiddenItems()).toHaveLength(1);
+    expect(more.textContent).toBe("Show all (1 more)");
+
+    delete group.dataset.limit;
+    await Promise.resolve();
+    expect(hiddenItems()).toHaveLength(0);
+    expect(toggle.hidden).toBe(true);
+    group.dataset.limit = "1";
+    await Promise.resolve();
+    expect(toggle.hidden).toBe(false);
+    expect(hiddenItems()).toHaveLength(2);
+  });
+
   it("observes replaced children, preserves expansion, and releases ownership on cleanup", async () => {
     document.body.innerHTML = buildFacetGroup();
     runFilterEnhancements();
