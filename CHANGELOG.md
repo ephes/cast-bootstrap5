@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Release the paging mask promptly when HTMX retargets a paging response
+  outside the paging area.
+
 - Keep recently reused typeahead suggestions in the cache when it fills up.
 
 - Preserve fixed endpoint query parameters in typeahead suggestion requests.

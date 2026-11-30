@@ -247,9 +247,10 @@ Each request owns its state through HTMX's public `detail.xhr` identity.
 When `HX-Retarget` directs a current response into `#paging-area`, the theme
 masks mounted players before the swap and skips the view transition. A newer
 paging navigation takes precedence even after it has settled.
-When `HX-Retarget` directs a response elsewhere, its settle event still
-releases the original paging mask and refreshes player presence in the
-current paging area. A late transition, settle, error or unmask timer from an
+When `HX-Retarget` or a `htmx:beforeSwap` listener directs a response outside
+the paging area, the theme releases the original paging mask after dispatch
+and refreshes player presence without waiting for the other target to settle.
+A late transition, settle, error or unmask timer from an
 older request cannot clear the newer request's state, even after the paging
 element is replaced.
 
