@@ -289,7 +289,11 @@ usable, and a later filter or query change can retry. Superseding a request,
 closing the modal or removing it cancels pending work silently.
 If the same modal element is reconnected, reopening it restarts an interrupted
 facet update using the current form values.
-Cached counts are scoped to the resolved facet endpoint and current filters.
+Facet requests preserve fixed query parameters on the configured endpoint,
+including repeated values. The modal controls `mode` (always `modal`),
+`search`, `date_facets`, `tag_facets`, `category_facets` and `o`, removing
+unused values for those keys. Cached counts are scoped to the effective facet
+URL, including its fixed query parameters.
 Changing only the result ordering still allows the modal to reuse cached counts.
 
 Native form resets reconcile search text, ordering, facet selections and links

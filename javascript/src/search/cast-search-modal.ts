@@ -909,7 +909,7 @@ export default class CastSearchModal extends HTMLElement {
       // Bound fetch and body parsing even if either ignores the abort signal.
       const payload: unknown = await Promise.race([
         (async () => {
-          const response = await fetchSearchResponse(this.buildRequestUrl(this.buildRequestParams(true)).href, controller.signal);
+          const response = await fetchSearchResponse(this.buildRequestUrl(true).href, controller.signal);
           return readBoundedJson(response, controller.signal, FACET_MAX_RESPONSE_BYTES);
         })(),
         aborted,
@@ -946,43 +946,33 @@ export default class CastSearchModal extends HTMLElement {
     }
   }
 
-  private buildRequestUrl(params: URLSearchParams): URL {
+  private buildRequestUrl(includeOrdering: boolean): URL {
     const url = new URL(this.dynamicFacetsUrl ?? "", window.location.href);
-    url.search = params.toString();
     url.hash = "";
+    const fields = {
+      mode: "modal",
+      search: this.state.search,
+      ...this.state.selected,
+      o: includeOrdering ? this.state.ordering : "",
+    };
+    for (const [name, value] of Object.entries(fields)) {
+      if (value) {
+        url.searchParams.set(name, value);
+      } else {
+        url.searchParams.delete(name);
+      }
+    }
     return url;
   }
 
   private buildRequestKey(): string {
-    const params = this.buildRequestParams(false);
     try {
-      return this.buildRequestUrl(params).href;
+      // Ordering changes result order, but does not affect facet counts.
+      return this.buildRequestUrl(false).href;
     } catch {
       // Keep malformed endpoints on the existing request failure path.
-      return params.toString();
+      return "";
     }
-  }
-
-  private buildRequestParams(includeOrdering: boolean): URLSearchParams {
-    const params = new URLSearchParams();
-    params.set("mode", "modal");
-
-    if (this.state.search) {
-      params.set("search", this.state.search);
-    }
-
-    FACET_GROUP_NAMES.forEach((groupName) => {
-      const value = this.state.selected[groupName];
-      if (value) {
-        params.set(groupName, value);
-      }
-    });
-
-    if (includeOrdering && this.state.ordering) {
-      params.set("o", this.state.ordering);
-    }
-
-    return params;
   }
 
   private setCacheEntry(key: string, value: ModalFacetResponse): void {

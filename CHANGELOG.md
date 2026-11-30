@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve fixed endpoint query parameters in search facet requests and scope
+  cached counts to those parameters.
+
 - Refresh standalone facet overflow and its count when the group's
   `data-limit` changes in place.
 
