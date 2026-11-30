@@ -325,13 +325,15 @@ overflow options, with matching `aria-expanded`; the toggle is hidden when no
 options need collapsing.
 
 Outside the search modal, re-enhancement (including an inner HTMX swap target)
-refreshes the group's current items and toggle, releases the old click handler,
-and preserves expanded state and selected-option visibility. A child observer
-also refreshes replaced items/toggles and restores native visibility when the
-toggle disappears or becomes disabled. HTMX cleanup releases that observer and
-handler. Collapsing requires an enabled, non-inert `button type="button"` marked
-`data-cast-facet-toggle`; absent or unusable controls leave every native facet
-link visible. Inserting a usable toggle enables enhancement later.
+refreshes the group's current items and toggle and releases the old click handler.
+A mutation observer also refreshes replaced items or toggles and recalculates
+overflow and its count after an in-place change to the group's `data-limit`.
+Selected links stay visible, and an expanded group stays open while it can
+still collapse. Removing the limit restores all links. Collapsing requires an
+enabled, non-inert `button type="button"` marked `data-cast-facet-toggle`.
+All facet links are visible while the toggle is absent or unusable. Inserting
+a usable toggle enables enhancement later. HTMX cleanup releases the observer
+and handler.
 
 Search overlays acquire and release a shared body scroll lock. The first owner
 saves the previous inline overflow value; closing or disconnecting releases only
@@ -577,7 +579,11 @@ npx vite
 
 ## Ordering dropdown outside the search modal
 
-Outside the search modal, the enhanced ordering dropdown preserves the native select's disabled options
+Outside the search modal, the native ordering select stays visible and usable
+when Bootstrap's Dropdown plugin is unavailable at initialization. The default
+templates load the deferred Bootstrap bundle before the filter module initializes.
+Custom templates should keep that order to enable the enhanced dropdown.
+The enhanced dropdown preserves the native select's disabled options
 and disabled optgroups. Disabled selects (including those in disabled fieldsets)
 remain visible as native controls when disabled at initialization. The dropdown
 observes live option/optgroup additions,

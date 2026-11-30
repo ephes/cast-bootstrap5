@@ -35,6 +35,11 @@ export function enhanceOrderingDropdown(container: HTMLElement): void {
     return;
   }
 
+  const Dropdown = (window as Window & { bootstrap?: { Dropdown?: BootstrapDropdown } }).bootstrap?.Dropdown;
+  if (typeof Dropdown?.getInstance !== "function") {
+    return;
+  }
+
   const select = container.querySelector<HTMLSelectElement>('select[name="o"]');
   if (!select || select.matches(":disabled")) {
     return;
@@ -152,8 +157,7 @@ export function enhanceOrderingDropdown(container: HTMLElement): void {
       if (value === null) select.removeAttribute(attr); else select.setAttribute(attr, value);
     }
     select.style.setProperty("display", prior.display, prior.displayPriority);
-    const bootstrap = (window as Window & { bootstrap?: { Dropdown?: BootstrapDropdown } }).bootstrap;
-    bootstrap?.Dropdown?.getInstance(button)?.dispose();
+    Dropdown.getInstance(button)?.dispose();
     dropdown.remove();
     delete container.dataset.castOrderingEnhanced;
   };
