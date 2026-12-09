@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Update the development lockfile to Django 5.2.20 on Python 3.11 and
+  Django 6.1.4 on Python 3.12 and newer.
+
 - Preserve search response errors and decoded results if stream reader cleanup
   fails.
 

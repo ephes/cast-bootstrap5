@@ -503,6 +503,21 @@ just check-assets           # rebuild Vite bundle and cast.css, fail on drift
 PYTHONPATH=../django-cast/src uv run --extra test pytest
 ```
 
+The theme's development lockfile selects Django 5.2 on Python 3.11 and
+Django 6.1 on Python 3.12 and newer. After updating Django in `uv.lock`,
+verify the selected versions and render the template fixtures on both paths:
+
+```shell
+(
+set -e
+for py in 3.11 3.14; do
+    uv run --locked --python "$py" --extra test python -m django --version
+    uv run --locked --python "$py" --extra test pytest -q \
+        tests/dependency_source_test.py tests/template_contract_test.py tests/gallery_caption_test.py
+done
+)
+```
+
 django-cast 0.2.67 is not on PyPI yet, so `[tool.uv.sources]` in
 `pyproject.toml` tracks the django-cast `develop` branch for uv, matching the
 source used by homepage and python-podcast. A commit-specific source here
