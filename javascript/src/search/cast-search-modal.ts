@@ -17,7 +17,6 @@ const FACET_MAX_TOTAL_OPTIONS = 1000;
 const FACET_CACHE_MAX_ENTRIES = 50;
 const FACET_REQUEST_DEADLINE_MS = 5000;
 const FACET_GROUP_NAMES = ["date_facets", "tag_facets", "category_facets"] as const;
-const ALL_FACETS_LABEL = "All";
 
 type FacetGroupName = (typeof FACET_GROUP_NAMES)[number];
 
@@ -798,7 +797,7 @@ export default class CastSearchModal extends HTMLElement {
     this.applyNoResultsState(1);
     this.markAllFacetLinks();
     this.expandActivePanels();
-    this.announceStatus("Filters cleared.");
+    this.announceStatus(this.dataset.labelFiltersCleared || "Filters cleared.");
     this.scheduleFacetRecalculation();
     this.typeahead?.facetStateChanged();
   }
@@ -886,7 +885,7 @@ export default class CastSearchModal extends HTMLElement {
     if (cached) {
       this.setLoading(false);
       this.applyFacetResponse(cached);
-      this.announceStatus("Filters updated.");
+      this.announceStatus(this.dataset.labelFiltersUpdated || "Filters updated.");
       return;
     }
 
@@ -927,7 +926,7 @@ export default class CastSearchModal extends HTMLElement {
 
       this.setCacheEntry(requestKey, normalized);
       this.applyFacetResponse(normalized);
-      this.announceStatus("Filters updated.");
+      this.announceStatus(this.dataset.labelFiltersUpdated || "Filters updated.");
     } catch (error) {
       if (!timedOut && error instanceof DOMException && error.name === "AbortError") {
         return;
@@ -937,7 +936,7 @@ export default class CastSearchModal extends HTMLElement {
       }
       this.latestResultCount = null;
       this.updateNoResultsVisibility();
-      this.announceStatus("Could not refresh filters. You can still search.");
+      this.announceStatus(this.dataset.labelFiltersError || "Could not refresh filters. You can still search.");
     } finally {
       controller.signal.removeEventListener("abort", onAbort);
       clearTimeout(deadlineTimer);
@@ -1257,15 +1256,16 @@ export default class CastSearchModal extends HTMLElement {
   }
 
   private getAllLabel(group: HTMLElement, groupName: FacetGroupName): string {
+    const fallback = this.dataset.labelAll || "All";
     const links = Array.from(group.querySelectorAll<HTMLAnchorElement>("a[href]"));
     const allLink = links.find((link) => getFacetValueFromLink(link, groupName) === "");
     if (!allLink?.textContent) {
-      return ALL_FACETS_LABEL;
+      return fallback;
     }
 
     const [rawLabel] = allLink.textContent.split("(");
     const label = rawLabel.trim();
-    return label || ALL_FACETS_LABEL;
+    return label || fallback;
   }
 
   private applyNoResultsState(resultCount: number): void {

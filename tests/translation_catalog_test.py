@@ -10,15 +10,22 @@ def read_po_translations(path):
     """Return {msgid: msgstr} for translated, non-fuzzy singular entries."""
     entries, current, field, fuzzy = {}, {}, None, False
 
+    references = []
+
     def flush():
         msgid, msgstr = current.get("msgid"), current.get("msgstr")
+        if msgid and (not references or any("/styleguide/" not in ref for ref in references)):
+            assert msgstr and not fuzzy, f"Missing German translation for {msgid!r}: {references}"
         if msgid and msgstr and not fuzzy:
             entries[msgid] = msgstr
 
     for line in path.read_text(encoding="utf-8").splitlines() + [""]:
         if not line.strip():
             flush()
+            references.clear()
             current, field, fuzzy = {}, None, False
+        elif line.startswith("#:"):
+            references.extend(line[2:].split())
         elif line.startswith("#,"):
             fuzzy = fuzzy or "fuzzy" in line
         elif line.startswith("#"):

@@ -980,6 +980,10 @@ class PodlovePlayerElement extends HTMLElement {
     this.initializePlayer();
   }
 
+  private get retryLabel(): string {
+    return this.ownerDocument.body.dataset.labelPlayerRetry || "Retry loading player";
+  }
+
   showFacade(retry = false) {
     if (!this.isConnected || this.isInitialized || !this.getAttribute("data-url")) {
       return;
@@ -991,10 +995,10 @@ class PodlovePlayerElement extends HTMLElement {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = FACADE_BTN_CLASS;
-    btn.setAttribute("aria-label", retry ? "Retry loading player" : "Play");
+    btn.setAttribute("aria-label", retry ? this.retryLabel : this.ownerDocument.body.dataset.labelPlayerPlay || "Play");
     if (retry) {
       btn.classList.add("podlove-player-retry-btn");
-      btn.textContent = "Retry loading player";
+      btn.textContent = this.retryLabel;
     } else btn.innerHTML =
       '<svg viewBox="0 0 24 24" width="28" height="28" fill="white" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
     btn.addEventListener("click", () => this.handleFacadeClick(), { once: true });
@@ -1117,7 +1121,7 @@ class PodlovePlayerElement extends HTMLElement {
     const status = document.createElement("p");
     status.className = "podlove-player-error";
     status.setAttribute("role", "alert");
-    status.textContent = "Player failed to load. Please retry.";
+    status.textContent = this.ownerDocument.body.dataset.labelPlayerError || "Player failed to load. Please retry.";
     this.querySelector(".podlove-player-error")?.remove();
     container.appendChild(status);
     // A reinitialization can fail after the first iframe already switched the
@@ -1136,8 +1140,8 @@ class PodlovePlayerElement extends HTMLElement {
       this.originalFacadeButton = {
         button: playButton, html: playButton.innerHTML, label: playButton.getAttribute("aria-label"),
       };
-      playButton.textContent = "Retry loading player";
-      playButton.setAttribute("aria-label", "Retry loading player");
+      playButton.textContent = this.retryLabel;
+      playButton.setAttribute("aria-label", this.retryLabel);
       this.facadeAbortController = new AbortController();
       playButton.addEventListener("click", () => {
         this.facadeAbortController?.abort();

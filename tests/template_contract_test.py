@@ -303,6 +303,51 @@ def render_template(template_name, context=None):
     return BeautifulSoup(rendered, "html.parser")
 
 
+def test_german_post_sharing_and_byline(german):
+    engine = Engine(libraries={"i18n": "django.templatetags.i18n"})
+    page = {"title": "Ein Beitrag"}
+    source = (TEMPLATE_DIR / "post.html").read_text()
+    sharing = source[source.index("{% with share_url=") : source.index("{% endwith %}") + len("{% endwith %}")]
+    context = Context({"page": page, "absolute_page_url": "/beitrag/"})
+    html = engine.from_string("{% load i18n %}" + sharing).render(context)
+    soup = BeautifulSoup(html, "html.parser")
+    assert soup.nav["aria-label"] == "Diesen Beitrag teilen"
+    assert soup.select_one("[data-cast-share-fediverse]")["data-label-instance"].startswith(
+        "Mastodon-Instanz eingeben"
+    )
+    assert soup.select_one("[data-cast-copy-link]")["aria-label"] == "Link kopieren"
+    assert soup.select_one(".return-to-blog").get_text(strip=True) == "Zurück zum Blog"
+
+    source = (TEMPLATE_DIR / "post_body.html").read_text()
+    meta = source[source.index('<div class="post-card-meta">') : source.index("</header>")]
+    template = engine.from_string(meta)
+    soup = BeautifulSoup(template.render(context), "html.parser")
+    assert soup.select_one(".author") is None
+    assert "," not in soup.get_text()
+    page["owner"] = {"username": "anna"}
+    soup = BeautifulSoup(template.render(context), "html.parser")
+    assert soup.select_one(".author").get_text() == "Anna"
+    assert soup.a.get_text().endswith(",")
+
+
+def test_german_search_modal(german):
+    from django.template import Library
+
+    engine = Engine(dirs=[TEMPLATE_DIR], libraries={"i18n": "django.templatetags.i18n"})
+    # Render the theme around the form fields supplied by django-cast.
+    crispy = Library()
+    crispy.filter("as_crispy_field", lambda field: field)
+    engine.template_libraries["crispy_forms_tags"] = crispy
+    context = Context({"filterset": {"form": {"search": "", "fields": ["date_facets"]}}})
+    soup = BeautifulSoup(engine.get_template("_search_modal.html").render(context), "html.parser")
+    modal = soup.find("cast-search-modal")
+    assert modal["data-label-filters-updated"] == "Filter aktualisiert."
+    assert modal["data-cast-suggestion-many"] == "{count} Vorschläge verfügbar."
+    assert modal.select_one("[role=dialog]")["aria-label"] == "Beiträge suchen und filtern"
+    assert modal.summary.get_text(strip=True) == "Datum"
+    assert modal.select_one("[type=submit]").get_text(strip=True) == "Suche"
+
+
 @pytest.mark.parametrize("template_name", ERROR_PAGES)
 def test_error_pages_have_exactly_one_noindex(template_name):
     soup = render_page(template_name)

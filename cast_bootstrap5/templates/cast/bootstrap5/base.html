@@ -51,7 +51,11 @@
     {% block additionalheaders %}{% bootstrap5_feed_alternates %}{% endblock additionalheaders %}
   </head>
 
-  <body data-hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <body
+    data-label-player-play="{% translate 'Play' as label %}{{ label|force_escape }}"
+    data-label-player-retry="{% translate 'Retry loading player' as label %}{{ label|force_escape }}"
+    data-label-player-error="{% translate 'Player failed to load. Please retry.' as label %}{{ label|force_escape }}"
+    data-hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     {# Skip link for accessibility #}
     <a href="#main-content" class="visually-hidden-focusable skip-link">{% trans "Skip to content" %}</a>
     {% block bodystart %}{% endblock bodystart %}

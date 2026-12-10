@@ -175,6 +175,16 @@ that override `post_body.html` keep the morph as long as each post is an
 and whose overview section has the `block-overview` class; see django-cast's
 frontend documentation for the full contract.
 
+## German interface
+
+The theme ships German translations for post sharing, search and filter controls,
+and Podlove player actions and errors. Custom search templates can pass filter
+announcements via `data-label-filters-cleared`, `data-label-filters-updated` and
+`data-label-filters-error` on `<cast-search-modal>`. The theme supplies
+`data-label-player-play`, `data-label-player-retry` and `data-label-player-error`
+on the body because django-cast renders the player elements. Without these
+attributes the components use their English defaults.
+
 ## Podlove player loading and retry
 
 The shared embed script load has a ten-second deadline. If it times out, fails

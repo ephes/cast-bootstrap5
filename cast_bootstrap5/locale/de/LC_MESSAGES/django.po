@@ -81,7 +81,7 @@ msgstr ""
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Active filters"
-msgstr ""
+msgstr "Aktive Filter"
 
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/_search_modal.html
@@ -93,61 +93,79 @@ msgstr "Suche"
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Remove search filter"
-msgstr ""
+msgstr "Suchfilter entfernen"
 
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Remove"
-msgstr ""
+msgstr "Entfernen:"
 
 #: templates/cast/bootstrap5/_active_filters.html
 msgid "Order"
-msgstr ""
+msgstr "Sortierung"
 
 #: templates/cast/bootstrap5/_active_filters.html
 msgid "Date (descending)"
-msgstr ""
+msgstr "Datum (absteigend)"
 
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/_search_modal.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Date"
-msgstr ""
+msgstr "Datum"
 
 #: templates/cast/bootstrap5/_active_filters.html
 msgid "Remove ordering"
-msgstr ""
+msgstr "Sortierung entfernen"
 
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/_search_modal.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Clear all"
+msgstr "Alle Filter zurücksetzen"
+
+#: templates/cast/bootstrap5/_search_modal.html
+msgid "Filters cleared."
+msgstr "Filter zurückgesetzt."
+
+#: templates/cast/bootstrap5/_search_modal.html
+msgid "Filters updated."
+msgstr "Filter aktualisiert."
+
+#: templates/cast/bootstrap5/_search_modal.html
+msgid "Could not refresh filters. You can still search."
 msgstr ""
+"Filter konnten nicht aktualisiert werden. Die Suche ist weiterhin möglich."
+
+#: templates/cast/bootstrap5/_search_modal.html
+#: templates/cast/bootstrap5/styleguide/sections.html
+msgid "All"
+msgstr "Alle"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "No suggestions."
-msgstr ""
+msgstr "Keine Vorschläge."
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Suggestions unavailable. You can still search."
-msgstr ""
+msgstr "Vorschläge sind nicht verfügbar. Die Suche ist weiterhin möglich."
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "1 suggestion available."
-msgstr ""
+msgstr "1 Vorschlag verfügbar."
 
 #: templates/cast/bootstrap5/_search_modal.html
 #, python-brace-format
 msgid "{count} suggestions available."
-msgstr ""
+msgstr "{count} Vorschläge verfügbar."
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Search and filter posts"
-msgstr ""
+msgstr "Beiträge suchen und filtern"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Finding posts…"
-msgstr ""
+msgstr "Beiträge werden gesucht …"
 
 #: templates/cast/bootstrap5/_search_modal.html
 #: templates/cast/bootstrap5/gallery.html
@@ -159,16 +177,16 @@ msgstr "Schließen"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Matching posts"
-msgstr ""
+msgstr "Passende Beiträge"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Updating filters…"
-msgstr ""
+msgstr "Filter werden aktualisiert …"
 
 #: templates/cast/bootstrap5/_search_modal.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Tags"
-msgstr ""
+msgstr "Schlagwörter"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Show all"
@@ -181,22 +199,34 @@ msgstr "Weniger anzeigen"
 #: templates/cast/bootstrap5/_search_modal.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Categories"
-msgstr ""
+msgstr "Kategorien"
 
 #: templates/cast/bootstrap5/_search_modal.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Ordering"
-msgstr ""
+msgstr "Sortierung"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "No posts match the current filter combination."
-msgstr ""
+msgstr "Keine Beiträge entsprechen den gewählten Filtern."
 
 #: templates/cast/bootstrap5/_search_trigger.html
 #: templates/cast/bootstrap5/blog_list_of_posts.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Search posts"
-msgstr ""
+msgstr "Beiträge durchsuchen"
+
+#: templates/cast/bootstrap5/base.html
+msgid "Play"
+msgstr "Abspielen"
+
+#: templates/cast/bootstrap5/base.html
+msgid "Retry loading player"
+msgstr "Player erneut laden"
+
+#: templates/cast/bootstrap5/base.html
+msgid "Player failed to load. Please retry."
+msgstr "Der Player konnte nicht geladen werden. Bitte erneut versuchen."
 
 #: templates/cast/bootstrap5/base.html
 msgid "Skip to content"
@@ -221,20 +251,20 @@ msgstr "Nach oben scrollen"
 #: templates/cast/bootstrap5/blog_list_of_posts.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Search posts..."
-msgstr ""
+msgstr "Beiträge durchsuchen …"
 
 #: templates/cast/bootstrap5/feed_detail.html
 msgid "Subscribe"
-msgstr ""
+msgstr "Abonnieren"
 
 #: templates/cast/bootstrap5/feed_detail.html
 #: templates/cast/bootstrap5/follow_links.html
 msgid "Feeds"
-msgstr ""
+msgstr "Feeds"
 
 #: templates/cast/bootstrap5/feed_detail.html
 msgid "Where to listen"
-msgstr ""
+msgstr "Hier hören"
 
 #: templates/cast/bootstrap5/feed_detail.html
 msgid "By email"
@@ -242,35 +272,35 @@ msgstr "Per E-Mail"
 
 #: templates/cast/bootstrap5/feed_detail.html
 msgid "Podcast Feeds"
-msgstr ""
+msgstr "Podcast-Feeds"
 
 #: templates/cast/bootstrap5/feed_detail.html
 msgid "Format"
-msgstr ""
+msgstr "Format"
 
 #: templates/cast/bootstrap5/follow_links.html
 msgid "RSS feed"
-msgstr ""
+msgstr "RSS-Feed"
 
 #: templates/cast/bootstrap5/follow_links.html
 msgid "Mastodon"
-msgstr ""
+msgstr "Mastodon"
 
 #: templates/cast/bootstrap5/follow_links.html
 msgid "GitHub"
-msgstr ""
+msgstr "GitHub"
 
 #: templates/cast/bootstrap5/follow_links.html
 msgid "Bluesky"
-msgstr ""
+msgstr "Bluesky"
 
 #: templates/cast/bootstrap5/follow_links.html
 msgid "LinkedIn"
-msgstr ""
+msgstr "LinkedIn"
 
 #: templates/cast/bootstrap5/follow_links.html
 msgid "Email"
-msgstr ""
+msgstr "E-Mail"
 
 #: templates/cast/bootstrap5/gallery.html
 #: templates/cast/bootstrap5/gallery_modal.html
@@ -327,35 +357,39 @@ msgstr "Seitennavigation"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Share this post"
-msgstr ""
+msgstr "Diesen Beitrag teilen"
+
+#: templates/cast/bootstrap5/post.html
+msgid "Enter your Mastodon instance (e.g. mastodon.social)"
+msgstr "Mastodon-Instanz eingeben (z. B. mastodon.social)"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Share on Fediverse"
-msgstr ""
+msgstr "Im Fediverse teilen"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Share on LinkedIn"
-msgstr ""
+msgstr "Auf LinkedIn teilen"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Share by email"
-msgstr ""
+msgstr "Per E-Mail teilen"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Copy link"
-msgstr ""
+msgstr "Link kopieren"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Share"
-msgstr ""
+msgstr "Teilen"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Return to blog"
-msgstr ""
+msgstr "Zurück zum Blog"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Link copied"
-msgstr ""
+msgstr "Link kopiert"
 
 #: templates/cast/bootstrap5/post_body.html
 msgid "(click here to comment)"
@@ -363,11 +397,11 @@ msgstr "(hier klicken, um zu kommentieren)"
 
 #: templates/cast/bootstrap5/post_body.html
 msgid "Read more about"
-msgstr ""
+msgstr "Mehr erfahren über"
 
 #: templates/cast/bootstrap5/post_body.html
 msgid "Read more"
-msgstr ""
+msgstr "Weiterlesen"
 
 #: templates/cast/bootstrap5/post_body.html
 msgid "View transcript"
@@ -379,11 +413,11 @@ msgstr "Thema"
 
 #: templates/cast/bootstrap5/select_theme.html
 msgid "System"
-msgstr ""
+msgstr "System"
 
 #: templates/cast/bootstrap5/select_theme.html
 msgid "Color mode"
-msgstr ""
+msgstr "Farbmodus"
 
 #: templates/cast/bootstrap5/select_theme.html
 #: templates/cast/bootstrap5/styleguide/index.html
@@ -559,51 +593,47 @@ msgstr "Formulare"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Newest first"
-msgstr ""
+msgstr "Neueste zuerst"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Oldest first"
-msgstr ""
+msgstr "Älteste zuerst"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Apply"
-msgstr ""
+msgstr "Anwenden"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Search & Filters"
-msgstr ""
+msgstr "Suche und Filter"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Search trigger (navbar icon)"
-msgstr ""
+msgstr "Suchschaltfläche (Symbol in der Navigation)"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Default"
-msgstr ""
+msgstr "Standard"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "With active filters"
-msgstr ""
+msgstr "Mit aktiven Filtern"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Search modal (static preview)"
-msgstr ""
-
-#: templates/cast/bootstrap5/styleguide/sections.html
-msgid "All"
-msgstr ""
+msgstr "Suchdialog (statische Vorschau)"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Active filter bar (sample)"
-msgstr ""
+msgstr "Aktive Filter (Beispiel)"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Tag"
-msgstr ""
+msgstr "Schlagwort"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Category"
-msgstr ""
+msgstr "Kategorie"
 
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Post list"

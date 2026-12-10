@@ -3,6 +3,10 @@
 
 {% if filterset %}
   <cast-search-modal
+    data-label-filters-cleared="{% translate 'Filters cleared.' as label %}{{ label|force_escape }}"
+    data-label-filters-updated="{% translate 'Filters updated.' as label %}{{ label|force_escape }}"
+    data-label-filters-error="{% translate 'Could not refresh filters. You can still search.' as label %}{{ label|force_escape }}"
+    data-label-all="{% translate 'All' as label %}{{ label|force_escape }}"
     data-trigger="[data-cast-search-trigger]"
     data-cast-dynamic-facets-url="{{ page.facet_counts_api_url }}"
     data-cast-search-suggestions-url="{{ page.search_suggestions_api_url }}"

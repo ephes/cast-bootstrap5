@@ -776,6 +776,8 @@ describe("cast-search-modal", () => {
     vi.useFakeTimers();
     document.body.innerHTML = buildModalMarkup({ dynamic: true });
 
+    document.querySelector("cast-search-modal")!.setAttribute("data-label-filters-updated", "Filter aktualisiert.");
+
     const cachedPayload = {
       mode: "modal" as const,
       result_count: 2,
@@ -809,7 +811,7 @@ describe("cast-search-modal", () => {
     await Promise.resolve();
 
     const status = document.querySelector("[data-cast-facet-status]") as HTMLElement;
-    expect(status.textContent).toBe("Filters updated.");
+    expect(status.textContent).toBe("Filter aktualisiert.");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const legacyLinkAgain = document.querySelector(
@@ -820,7 +822,7 @@ describe("cast-search-modal", () => {
     await Promise.resolve();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(status.textContent).toBe("Filters updated.");
+    expect(status.textContent).toBe("Filter aktualisiert.");
   });
 
   it("re-renders groups from response, updates All(N), removes stale options, hides zero-count options, and de-dupes by slug", async () => {

@@ -21,8 +21,8 @@
     {% endif %}
     <!-- link is on one line to avoid underlined whitespace -->
     <div class="post-card-meta">
-      <a href="{{ page.page_url }}"{% if not render_detail %} data-cast-prefetch{% endif %}><time datetime="{{ page.visible_date|date:"c" }}">{{ page.visible_date|date }}</time>,</a>
-      <span class="author">{{ page.owner.username | title}}</span>
+      <a href="{{ page.page_url }}"{% if not render_detail %} data-cast-prefetch{% endif %}><time datetime="{{ page.visible_date|date:"c" }}">{{ page.visible_date|date }}</time>{% if page.owner %},{% endif %}</a>
+      {% if page.owner %}<span class="author">{{ page.owner.username|title }}</span>{% endif %}
     </div>
   </header>
   {% block episode_contributors %}

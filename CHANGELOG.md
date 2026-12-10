@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Complete the German theme catalog, including post sharing, the Mastodon
+  prompt, search and filter announcements, and Podlove playback and retry
+  controls. Omit the author and separating comma on posts without an owner.
+
 - Support CSP nonces for the inline color-mode and sharing scripts, use the
   post teaser for search descriptions when django-cast supplies it, and include
   feed links when its autodiscovery tag is available. Translate the Home link in all navbar layouts and give

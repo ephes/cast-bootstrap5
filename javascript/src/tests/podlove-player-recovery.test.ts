@@ -37,6 +37,26 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('player recovery', () => {
+  it.each([false, true])('uses the labels from the theme (facade=%s)', async (facade) => {
+    document.body.dataset.labelPlayerPlay = 'Abspielen';
+    document.body.dataset.labelPlayerRetry = 'Player erneut laden';
+    document.body.dataset.labelPlayerError = 'Laden fehlgeschlagen.';
+    try {
+      const element = setup(facade);
+      if (!facade) expect(element.querySelector('button')!.getAttribute('aria-label')).toBe('Abspielen');
+      click(element);
+      document.querySelector('script[data-podlove-embed]')!.dispatchEvent(new Event('error'));
+      await settle();
+      expect(element.querySelector('[role=alert]')!.textContent).toBe('Laden fehlgeschlagen.');
+      expect(element.querySelector('button')!.textContent).toBe('Player erneut laden');
+      expect(element.querySelector('button')!.getAttribute('aria-label')).toBe('Player erneut laden');
+    } finally {
+      delete document.body.dataset.labelPlayerPlay;
+      delete document.body.dataset.labelPlayerRetry;
+      delete document.body.dataset.labelPlayerError;
+    }
+  });
+
   it.each([false, true])('times out shared script waiters and isolates late old events (facade=%s)', async (facade) => {
     vi.useFakeTimers();
     const firstPlayer = setup(facade);
