@@ -67,6 +67,12 @@ Source = "https://github.com/ephes/cast-bootstrap5"
 [tool.uv.sources]
 django-cast = { git = "https://github.com/ephes/django-cast", branch = "develop" }
 
+# django-cast develop requires Python >=3.11.5 (Soup Sieve 4.1), so the
+# development lockfile only resolves that range. Published metadata keeps
+# `requires-python = ">=3.11"`.
+[tool.uv]
+environments = ["python_full_version >= '3.11.5'"]
+
 [tool.uv.build-backend]
 module-root = ""
 module-name = "cast_bootstrap5"

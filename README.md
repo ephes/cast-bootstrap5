@@ -504,13 +504,17 @@ PYTHONPATH=../django-cast/src uv run --extra test pytest
 ```
 
 The theme's development lockfile selects Django 5.2 on Python 3.11 and
-Django 6.1 on Python 3.12 and newer. After updating Django in `uv.lock`,
-verify the selected versions and render the template fixtures on both paths:
+Django 6.1 on Python 3.12 and newer. django-cast `develop` requires Python
+3.11.5 or newer (Soup Sieve 4.1), so `[tool.uv] environments` limits the
+lockfile to `python_full_version >= '3.11.5'`; Python 3.11.0 to 3.11.4 cannot
+use it. The published `requires-python = ">=3.11"` is unchanged. After
+updating Django or django-cast in `uv.lock`, verify the selected versions and
+render the template fixtures on both paths:
 
 ```shell
 (
 set -e
-for py in 3.11 3.14; do
+for py in '>=3.11.5,<3.12' 3.14; do
     uv run --locked --python "$py" --extra test python -m django --version
     uv run --locked --python "$py" --extra test pytest -q \
         tests/dependency_source_test.py tests/template_contract_test.py tests/gallery_caption_test.py

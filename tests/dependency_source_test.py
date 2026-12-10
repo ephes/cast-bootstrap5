@@ -19,10 +19,20 @@ def test_django_cast_source_matches_develop_consumers():
     }
 
 
+def test_lock_covers_django_cast_develop_python_floor():
+    # django-cast develop requires Python >=3.11.5 (Soup Sieve 4.1); the published
+    # requires-python stays >=3.11, only the development lockfile is narrowed.
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+
+    assert project["project"]["requires-python"] == ">=3.11"
+    assert project["tool"]["uv"]["environments"] == ["python_full_version >= '3.11.5'"]
+    assert lock["supported-markers"] == ["python_full_version >= '3.11.5'"]
+
+
 @pytest.mark.parametrize(
     ("python_version", "django_requirement"),
     [
-        ("3.11.0", "~=5.2.20"),
         ("3.11.5", "~=5.2.20"),
         ("3.12.0", "~=6.1.4"),
         ("3.14.0", "~=6.1.4"),
