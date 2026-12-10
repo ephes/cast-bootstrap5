@@ -1,7 +1,7 @@
 {% load i18n %}
 
 {% if is_paginated %}
-  <nav aria-label="{% translate 'Page navigation' %}">
+  <nav aria-label="{% translate 'Page navigation' as page_nav_label %}{{ page_nav_label|force_escape }}">
     <ul class="pagination">
       {% if has_previous %}
         <!-- previous page -->

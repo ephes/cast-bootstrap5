@@ -7,7 +7,7 @@
     data-hx-target="#imageGalleryModal-{{ block.id }}"
   {% endif %}
   class="cast-image-gallery-thumbnail"
-  aria-label="{% if image.default_alt_text %}{% blocktranslate trimmed with alt_text=image.default_alt_text %}Open image: {{ alt_text }}{% endblocktranslate %}{% else %}{% translate "Open image" %}{% endif %}"
+  aria-label="{% if image.default_alt_text %}{% blocktranslate trimmed with alt_text=image.default_alt_text|safe asvar open_image_label %}Open image: {{ alt_text }}{% endblocktranslate %}{{ open_image_label|force_escape }}{% else %}{% translate 'Open image' as open_image_label %}{{ open_image_label|force_escape }}{% endif %}"
   {% if caption %}aria-describedby="caption-{{ block.id }}-{{ forloop.counter0 }}"{% endif %}
   data-full="{{ image.modal.src.jpeg }}"
   data-bs-toggle="modal"

@@ -2,11 +2,12 @@
 <div class="modal-dialog modal-lg cast-gallery-lg" role="document">
   <div class="modal-content cast-gallery-content">
     <div class="modal-header cast-gallery-header">
-      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}">
+      <h2 id="galleryModalLabel-{{ block_id }}" class="sr-only">{% translate "Image gallery" %}</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' as close_label %}{{ close_label|force_escape }}">
       </button>
     </div>
     <div class="modal-body cast-gallery-body">
-      <a href="{{ current_image.modal.src.jpeg }}">
+      <a href="{{ current_image.modal.src.jpeg }}" aria-label="{% translate 'Open full-size image' as full_size_label %}{{ full_size_label|force_escape }}">
         <picture class="modal-picture">
           <source
             class="modal-source"

@@ -212,13 +212,24 @@ STUB_BASE = (
 )
 
 
+def like_trans_real(gettext_function):
+    """Keep template literals safe after translation, as django's trans_real does."""
+    from django.utils.safestring import SafeData, mark_safe
+
+    def translate(message):
+        result = gettext_function(message)
+        return mark_safe(result) if isinstance(message, SafeData) else result
+
+    return translate
+
+
 @pytest.fixture
 def german(monkeypatch):
     """Render templates with the theme's compiled German catalog."""
     from django.utils import translation
 
     catalog = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
-    monkeypatch.setattr(translation._trans, "gettext", catalog.gettext)
+    monkeypatch.setattr(translation._trans, "gettext", like_trans_real(catalog.gettext))
 
 
 def render_page(template_name, context=None):
@@ -308,6 +319,18 @@ def test_german_pagination_label_is_translated(german):
 def test_base_navigation_labels_are_translatable():
     template = (TEMPLATE_DIR / "base.html").read_text()
 
-    assert "aria-label=\"{% translate 'Toggle navigation' %}\"" in template
-    assert "aria-label=\"{% translate 'Navbar layout preview' %}\"" in template
+    assert "{% translate 'Toggle navigation' as toggle_nav_label %}{{ toggle_nav_label|force_escape }}" in template
+    assert "{% translate 'Navbar layout preview' as nav_layout_label %}{{ nav_layout_label|force_escape }}" in template
     assert 'aria-label="Toggle navigation"' not in template
+
+
+def test_german_navigation_labels_escape_quotes(monkeypatch):
+    from django.utils import translation
+
+    monkeypatch.setattr(translation._trans, "gettext", like_trans_real(lambda message: f'{message} "x"'))
+    engine = Engine(dirs=[ROOT / "cast_bootstrap5" / "templates"], libraries={"i18n": "django.templatetags.i18n"})
+    rendered = engine.get_template("cast/bootstrap5/pagination.html").render(
+        Context({"is_paginated": True, "page_range": [1], "page_number": 1})
+    )
+
+    assert BeautifulSoup(rendered, "html.parser").nav["aria-label"] == 'Page navigation "x"'

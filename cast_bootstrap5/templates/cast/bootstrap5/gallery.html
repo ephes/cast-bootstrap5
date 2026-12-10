@@ -1,12 +1,12 @@
 {% load i18n %}
 <image-gallery-bs5
   id="gallery-{{ block.id }}"
-  data-label-previous="{% translate 'Previous' %}"
-  data-label-next="{% translate 'Next' %}"
-  data-label-loading="{% translate 'Loading image' %}"
-  data-label-load-error="{% translate 'Could not load image.' %}"
-  data-label-retry="{% translate 'Retry loading image' %}"
-  data-label-open-original="{% translate 'Open original image' %}"
+  data-label-previous="{% translate 'Previous' as previous_label %}{{ previous_label|force_escape }}"
+  data-label-next="{% translate 'Next' as next_label %}{{ next_label|force_escape }}"
+  data-label-loading="{% translate 'Loading image' as loading_label %}{{ loading_label|force_escape }}"
+  data-label-load-error="{% translate 'Could not load image.' as load_error_label %}{{ load_error_label|force_escape }}"
+  data-label-retry="{% translate 'Retry loading image' as retry_label %}{{ retry_label|force_escape }}"
+  data-label-open-original="{% translate 'Open original image' as open_original_label %}{{ open_original_label|force_escape }}"
 >
   <div class="cast-gallery-container">
     {% for entry in gallery_entries|default:images %}
@@ -23,11 +23,11 @@
         <div class="modal-content cast-gallery-content">
           <div class="modal-header cast-gallery-header">
             <h2 id="galleryModalLabel-{{ block.id }}" class="sr-only">{% translate "Image gallery" %}</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' as close_label %}{{ close_label|force_escape }}">
             </button>
           </div>
           <div class="modal-body cast-gallery-body">
-            <a href="{% if images %}{{ images.0.modal.src.jpeg }}{% else %}#{% endif %}" aria-label="{% translate 'Open full-size image' %}">
+            <a href="{% if images %}{{ images.0.modal.src.jpeg }}{% else %}#{% endif %}" aria-label="{% translate 'Open full-size image' as full_size_label %}{{ full_size_label|force_escape }}">
               {% with placeholder_src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" %}
                 <picture class="modal-picture">
                   <source class="modal-source" srcset="{{ placeholder_src }} 1w" sizes="1px" type="image/avif">

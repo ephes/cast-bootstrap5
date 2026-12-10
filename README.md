@@ -568,8 +568,9 @@ The error pages (`400.html`, `403.html`, `403_csrf.html`, `404.html`,
 `500.html`) are translated and carry exactly one
 `<meta name="robots" content="noindex, nofollow">`. Blog list, post, episode,
 transcript and feed detail pages add `<meta name="robots" content="noindex">`
-when the blog has `noindex` set. This tag only reaches pages rendered by these
-templates; a site that overrides one of them needs its own tag (or a
+when the blog has `noindex` set. Transcripts without an episode get the `blog`
+context only from django-cast 0.2.71 on; with older versions they render
+without the tag. The tag only reaches pages rendered by these templates; a site that overrides one of them needs its own tag (or a
 django-cast version that sends the `X-Robots-Tag` header for `noindex` blogs).
 
 The `<html lang>` attribute of `base.html` follows the active language

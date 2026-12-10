@@ -294,11 +294,13 @@ msgstr "Originalbild öffnen"
 
 #: templates/cast/bootstrap5/gallery.html
 #: templates/cast/bootstrap5/gallery_htmx.html
+#: templates/cast/bootstrap5/gallery_modal.html
 msgid "Image gallery"
 msgstr "Bildergalerie"
 
 #: templates/cast/bootstrap5/gallery.html
 #: templates/cast/bootstrap5/gallery_htmx.html
+#: templates/cast/bootstrap5/gallery_modal.html
 msgid "Open full-size image"
 msgstr "Bild in voller Größe öffnen"
 

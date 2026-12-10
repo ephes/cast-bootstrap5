@@ -117,13 +117,24 @@ def test_modal_navigation_carries_the_signed_gallery_token():
         }
 
 
+def like_trans_real(gettext_function):
+    """Keep template literals safe after translation, as django's trans_real does."""
+    from django.utils.safestring import SafeData, mark_safe
+
+    def translate(message):
+        result = gettext_function(message)
+        return mark_safe(result) if isinstance(message, SafeData) else result
+
+    return translate
+
+
 @pytest.fixture
 def german(monkeypatch):
     """Render templates with the theme's compiled German catalog."""
     from django.utils import translation
 
     catalog = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
-    monkeypatch.setattr(translation._trans, "gettext", catalog.gettext)
+    monkeypatch.setattr(translation._trans, "gettext", like_trans_real(catalog.gettext))
 
 
 def test_gallery_labels_default_to_english():
@@ -165,3 +176,47 @@ def test_german_gallery_passes_translated_labels_to_the_script(german):
     assert gallery["data-label-load-error"] == "Das Bild konnte nicht geladen werden."
     assert gallery["data-label-retry"] == "Bild erneut laden"
     assert gallery["data-label-open-original"] == "Originalbild öffnen"
+
+
+def test_german_gallery_modal_fragment_keeps_heading_and_full_size_label(german):
+    # The HTMX response replaces the modal contents, so it carries the dialog's
+    # aria-labelledby target and the full-size link label itself.
+    soup = render_gallery_modal()
+
+    assert soup.find(id="galleryModalLabel-example").get_text() == "Bildergalerie"
+    assert soup.select_one(".modal-body a")["aria-label"] == "Bild in voller Größe öffnen"
+
+
+@pytest.fixture
+def quoting_catalog(monkeypatch):
+    """A catalog whose translations contain markup-significant characters."""
+    from django.utils import translation
+
+    monkeypatch.setattr(translation._trans, "gettext", like_trans_real(lambda message: f'{message} "<&>"'))
+
+
+def test_translated_attribute_values_are_escaped(quoting_catalog):
+    soup = render_gallery("gallery.html")
+    gallery = soup.select_one("image-gallery-bs5")
+
+    assert gallery["data-label-previous"] == 'Previous "<&>"'
+    assert gallery["data-label-open-original"] == 'Open original image "<&>"'
+    assert soup.select_one(".btn-close")["aria-label"] == 'Close "<&>"'
+    assert soup.select_one(".modal-body a")["aria-label"] == 'Open full-size image "<&>"'
+    links = soup.select(".cast-gallery-container > a.cast-image-gallery-thumbnail")
+    assert links[0]["aria-label"] == 'Open image: Alt text "<&>"'
+    assert not soup.find(attrs={"<&>": True})
+    modal = render_gallery_modal()
+    assert modal.select_one(".btn-close")["aria-label"] == 'Close "<&>"'
+    assert modal.select_one(".modal-body a")["aria-label"] == 'Open full-size image "<&>"'
+
+
+def test_thumbnail_label_escapes_alt_text_once():
+    rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
+    image = SimpleNamespace(pk=7, default_alt_text='Tom & "Jerry" <3', modal=rendition, thumbnail=rendition)
+    engine = Engine(dirs=[TEMPLATES], libraries=I18N)
+    rendered = engine.get_template("cast/bootstrap5/gallery.html").render(
+        Context({"images": [image], "block": {"id": "example"}, "image_pks": "7", "gallery_token": GALLERY_TOKEN})
+    )
+
+    assert 'aria-label="Open image: Tom &amp; &quot;Jerry&quot; &lt;3"' in rendered
