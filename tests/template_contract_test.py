@@ -242,22 +242,41 @@ def newsletter_tag(monkeypatch):
     """Stand in for django-cast's signup form tag, which needs the full app setup.
 
     Without a newsletter it renders nothing; tests set ``form`` (and ``language``,
-    the newsletter's) to switch it on.
+    the newsletter's) to switch it on. ``enabled`` overrides whether the
+    newsletter site lookup finds an enabled newsletter.
     """
-    fake = SimpleNamespace(form="", language="en", calls=[])
+    from cast_bootstrap5.templatetags import cast_bootstrap5_newsletter
+
+    fake = SimpleNamespace(form="", language="en", enabled=None, calls=[])
+    form_templates = {"cast/newsletter/en/form.html", "cast/newsletter/de/form.html"}
 
     def newsletter_signup_form(context, blog=None):
         fake.calls.append(blog or context.get("blog"))
         return fake.form
 
     def enabled_newsletter_site_for(blog):
-        return SimpleNamespace(language=fake.language) if fake.form else None
+        enabled = bool(fake.form) if fake.enabled is None else fake.enabled
+        return SimpleNamespace(language=fake.language) if enabled else None
+
+    def newsletter_template_names(language, name):
+        return [f"cast/newsletter/{language}/{name}", f"cast/newsletter/en/{name}"]
+
+    def select_template(names):
+        name = next(name for name in names if name in form_templates)
+        return SimpleNamespace(origin=SimpleNamespace(template_name=name))
+
+    monkeypatch.setattr(cast_bootstrap5_newsletter, "select_template", select_template)
 
     monkeypatch.setitem(
         sys.modules, NEWSLETTER_TAG_MODULE, SimpleNamespace(newsletter_signup_form=newsletter_signup_form)
     )
     monkeypatch.setitem(
-        sys.modules, NEWSLETTER_MAIL_MODULE, SimpleNamespace(enabled_newsletter_site_for=enabled_newsletter_site_for)
+        sys.modules,
+        NEWSLETTER_MAIL_MODULE,
+        SimpleNamespace(
+            enabled_newsletter_site_for=enabled_newsletter_site_for,
+            newsletter_template_names=newsletter_template_names,
+        ),
     )
     return fake
 
@@ -444,19 +463,29 @@ def test_feed_detail_shows_newsletter_signup_when_enabled(newsletter_tag, is_pod
     assert newsletter_tag.calls == [blog]
 
 
-def test_feed_detail_newsletter_form_carries_the_newsletter_language(newsletter_tag):
+@pytest.mark.parametrize("newsletter_language, form_language", [("de", "de"), ("en", "en"), ("fr", "en")])
+def test_feed_detail_newsletter_form_carries_its_language(newsletter_tag, newsletter_language, form_language):
+    # Without a French form template django-cast renders the English one.
     newsletter_tag.form = mark_safe(SIGNUP_FORM)
-    newsletter_tag.language = "de"
+    newsletter_tag.language = newsletter_language
     soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
 
-    assert soup.select_one(".cast-newsletter-section form.cast-newsletter-form").parent["lang"] == "de"
+    assert soup.select_one(".cast-newsletter-section form.cast-newsletter-form").parent["lang"] == form_language
 
 
 def test_feed_detail_has_no_newsletter_section_while_newsletter_is_off(newsletter_tag):
     soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
 
-    assert newsletter_tag.calls
     assert not soup.select(".cast-newsletter-section, .cast-newsletter-form")
+
+
+def test_feed_detail_newsletter_switched_off_while_rendering(newsletter_tag):
+    # The newsletter was enabled for the theme's lookup, then django-cast's tag no longer renders a form.
+    newsletter_tag.enabled = True
+    soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
+
+    assert len(newsletter_tag.calls) == 1
+    assert not soup.select(".cast-newsletter-section")
 
 
 def test_feed_detail_without_django_cast_newsletter_support(monkeypatch):
