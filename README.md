@@ -180,7 +180,8 @@ frontend documentation for the full contract.
 The theme ships German translations for post sharing, search and filter controls,
 and Podlove player actions and errors. Custom search templates can pass filter
 announcements via `data-label-filters-cleared`, `data-label-filters-updated` and
-`data-label-filters-error` on `<cast-search-modal>`. The theme supplies
+`data-label-filters-error` on `<cast-search-modal>`. Its `data-label-all` supplies the label when a refreshed
+facet group has no existing “All” link. The theme supplies
 `data-label-player-play`, `data-label-player-retry` and `data-label-player-error`
 on the body because django-cast renders the player elements. Without these
 attributes the components use their English defaults.
