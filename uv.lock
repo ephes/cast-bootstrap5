@@ -3694,7 +3694,7 @@ wheels = [
 
 [[package]]
 name = "wagtail"
-version = "8.0"
+version = "8.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyascii" },
@@ -3720,9 +3720,9 @@ dependencies = [
     { name = "telepath" },
     { name = "willow", extra = ["heif"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/01/ef/d600737c0687fca22ef14b905bd37f72e264b03be03318ae3157466a09b8/wagtail-8.0.tar.gz", hash = "sha256:8fb2aa39bb8ff9e7709ba848a1bba2fea332ce32368c7ba4820008c0cfcc0019", size = 7131769, upload-time = "2026-08-25T12:37:38.568Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/0e/2d221aaa3b7a019936b9be628813bf55db7bc38eb063690b21f942ed1670/wagtail-8.0.2.tar.gz", hash = "sha256:14a52edb352ad75a7d80156a19f387f829d75247a01b91a105d6d7bcb482366c", size = 7148320, upload-time = "2026-12-07T18:50:00.347Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/a5/59476b1fa6151a0dcb2cb65bf724b8b8ca11a03f94327262bc3339e0b01e/wagtail-8.0-py3-none-any.whl", hash = "sha256:34dde727917ace7e4ab182054f78f01c2cc24d85ccc402932d3d5c6315a7cd00", size = 9835863, upload-time = "2026-08-25T12:37:31.063Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/ba/699dea19731b62e139cc845e6241ced9258bd01c13eaf35d052a9782eba0/wagtail-8.0.2-py3-none-any.whl", hash = "sha256:816cc787fe1fb7d588ca18a8d365d1dea38da015ce47048fffd183a9394a4306", size = 9846309, upload-time = "2026-12-07T18:49:54.142Z" },
 ]
 
 [[package]]

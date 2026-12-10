@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Support CSP nonces for the inline color-mode and sharing scripts, use the
+  post teaser for search descriptions, and include django-cast’s feed links
+  when available. Translate the Home link in all navbar layouts and give
+  decorative gallery placeholders empty alternative text.
+- Update the development lock to Wagtail 8.0.2.
+
 - Render django-cast's newsletter pages (signup, confirmation, unsubscribe) in
   the theme layout through `cast/bootstrap5/newsletter/base.html`, with navbar,
   skip link and a single `noindex` robots tag. `cast.css` styles the newsletter
