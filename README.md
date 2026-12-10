@@ -116,8 +116,9 @@ keeps its submit-only search behavior.
 
 ## Page metadata
 
-Supply the request’s `csp_nonce` in the template context (Django’s `csp`
-context processor works; its lazy nonce is generated on use) to authorize the
+Supply the request’s `csp_nonce` in the template context (on Django 6.0+ the
+built-in `csp` context processor does this; its lazy nonce is generated on use;
+older Django versions need their own CSP integration) to authorize the
 inline color-mode and post-sharing scripts under a nonce-based CSP.
 
 When the installed django-cast exposes a plain-text post teaser, the theme

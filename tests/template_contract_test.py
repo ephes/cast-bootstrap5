@@ -526,8 +526,8 @@ def test_german_newsletter_heading_is_translated(german, newsletter_tag):
 
 @pytest.mark.parametrize("nonce_kind", ["string", "django_lazy", "absent", "empty"])
 def test_theme_inline_scripts_render_the_request_nonce(nonce_kind):
-    from django.utils.csp import LazyNonce
-
+    # Django 6.0+ ships the CSP context processor; older supported versions get the nonce elsewhere.
+    lazy_nonce = pytest.importorskip("django.utils.csp").LazyNonce if nonce_kind == "django_lazy" else None
     engine = Engine()
     inline_templates = set()
     for path in TEMPLATE_DIR.rglob("*.html"):
@@ -535,7 +535,7 @@ def test_theme_inline_scripts_render_the_request_nonce(nonce_kind):
             if re.search(r"\bsrc=", opening):
                 continue
             # Django's context processor supplies an unevaluated LazyNonce, which is falsy until read.
-            nonce = {"string": "request-123", "django_lazy": LazyNonce(), "empty": ""}.get(nonce_kind)
+            nonce = {"string": "request-123", "empty": ""}.get(nonce_kind) if lazy_nonce is None else lazy_nonce()
             context = {} if nonce_kind == "absent" else {"csp_nonce": nonce}
             rendered = engine.from_string(opening).render(Context(context))
             script = BeautifulSoup(rendered, "html.parser").script
