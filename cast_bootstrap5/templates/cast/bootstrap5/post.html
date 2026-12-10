@@ -80,7 +80,7 @@
       </div>
     {% endwith %}
 
-    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+    <script{% if csp_nonce is not None and csp_nonce != "" %} nonce="{{ csp_nonce }}"{% endif %}>
       (function () {
         'use strict';
 

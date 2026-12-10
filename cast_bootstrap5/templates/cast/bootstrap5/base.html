@@ -27,7 +27,7 @@
       {% endwith %}
     {% endblock meta %}
     {# Flash prevention: Set theme before CSS loads to prevent FOUC #}
-    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+    <script{% if csp_nonce is not None and csp_nonce != "" %} nonce="{{ csp_nonce }}"{% endif %}>
       (function() {
         var stored;
         try { stored = localStorage.getItem('cast-theme'); } catch (e) { stored = null; }

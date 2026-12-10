@@ -524,18 +524,28 @@ def test_german_newsletter_heading_is_translated(german, newsletter_tag):
     assert soup.select_one(".cast-newsletter-section h2").get_text(strip=True) == "Per E-Mail"
 
 
-def test_theme_inline_scripts_render_the_request_nonce():
+@pytest.mark.parametrize("nonce_kind", ["string", "django_lazy", "absent", "empty"])
+def test_theme_inline_scripts_render_the_request_nonce(nonce_kind):
+    from django.utils.csp import LazyNonce
+
     engine = Engine()
     inline_templates = set()
     for path in TEMPLATE_DIR.rglob("*.html"):
         for opening in re.findall(r"<script\b[^>]*>", path.read_text(), re.IGNORECASE):
             if re.search(r"\bsrc=", opening):
                 continue
-            rendered = engine.from_string(opening).render(Context({"csp_nonce": "request-123"}))
+            # Django's context processor supplies an unevaluated LazyNonce, which is falsy until read.
+            nonce = {"string": "request-123", "django_lazy": LazyNonce(), "empty": ""}.get(nonce_kind)
+            context = {} if nonce_kind == "absent" else {"csp_nonce": nonce}
+            rendered = engine.from_string(opening).render(Context(context))
             script = BeautifulSoup(rendered, "html.parser").script
             if script.get("type") == "application/ld+json":
                 continue
-            assert script.get("nonce") == "request-123", path
+            if nonce_kind in {"absent", "empty"}:
+                assert not script.has_attr("nonce"), path
+            else:
+                assert script.get("nonce") == str(nonce), path
+                assert script["nonce"], path
             inline_templates.add(path.name)
     assert {"base.html", "post.html"} <= inline_templates
 
