@@ -36,6 +36,8 @@ def bootstrap5_newsletter_signup_form(context: Context, blog: Any = None) -> str
     if not form:
         return ""
     # Languages without their own form template fall back to the English one.
+    # django-cast's tag reads the settings again; a language change between the
+    # two reads mislabels only that one response, which is accepted.
     form_template = select_template(newsletter_template_names(newsletter_site.language, "form.html"))
     language = form_template.origin.template_name.split("/")[-2]
     return format_html('<div lang="{}">{}</div>', language, form)

@@ -12,7 +12,8 @@
   the feed detail page while the newsletter is enabled. The new
   `bootstrap5_newsletter_signup_form` tag in `cast_bootstrap5_newsletter`
   renders nothing with django-cast releases before 0.2.71, which have no
-  signup form tag, and wraps the form in the newsletter's `lang`.
+  signup form tag, and gives the form the `lang` of the template it renders
+  (the newsletter's language, or English as django-cast's fallback).
 
 - Translate the error pages (400, 403, CSRF 403, 404, 500) and give each one a
   single `noindex, nofollow` robots tag. Gallery labels, the navbar toggle and

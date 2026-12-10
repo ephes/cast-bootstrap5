@@ -442,8 +442,9 @@ email" section while the newsletter is enabled for the blog's site. The
 wraps django-cast's `newsletter_signup_form`, which exists from django-cast
 0.2.71 on. It imports it only when it runs, so with older django-cast
 releases, as with the newsletter switched off, the tag renders nothing and the
-section is left out. The form is written in the newsletter's language, so the
-tag wraps it in an element with that `lang`. Sites that override
+section is left out. The form is written in the newsletter's language, or in
+English when django-cast has no form template for that language, so the tag
+wraps it in an element with the language of the template that renders it. Sites that override
 `feed_detail.html` are unaffected; they can use the same tag:
 
 ```django
