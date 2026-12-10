@@ -214,6 +214,7 @@ STUB_BASE = (
     "<body>{% block content %}{% endblock content %}</body></html>"
 )
 NEWSLETTER_TAG_MODULE = "cast.templatetags.cast_newsletter"
+NEWSLETTER_MAIL_MODULE = "cast.newsletter.mail"
 
 
 def like_trans_real(gettext_function):
@@ -240,16 +241,23 @@ def german(monkeypatch):
 def newsletter_tag(monkeypatch):
     """Stand in for django-cast's signup form tag, which needs the full app setup.
 
-    Without a newsletter it renders nothing; tests set ``form`` to switch it on.
+    Without a newsletter it renders nothing; tests set ``form`` (and ``language``,
+    the newsletter's) to switch it on.
     """
-    fake = SimpleNamespace(form="", calls=[])
+    fake = SimpleNamespace(form="", language="en", calls=[])
 
     def newsletter_signup_form(context, blog=None):
         fake.calls.append(blog or context.get("blog"))
         return fake.form
 
+    def enabled_newsletter_site_for(blog):
+        return SimpleNamespace(language=fake.language) if fake.form else None
+
     monkeypatch.setitem(
         sys.modules, NEWSLETTER_TAG_MODULE, SimpleNamespace(newsletter_signup_form=newsletter_signup_form)
+    )
+    monkeypatch.setitem(
+        sys.modules, NEWSLETTER_MAIL_MODULE, SimpleNamespace(enabled_newsletter_site_for=enabled_newsletter_site_for)
     )
     return fake
 
@@ -375,6 +383,9 @@ def newsletter_form_stub(value=""):
     return SimpleNamespace(email=SimpleNamespace(value=lambda: value, errors=[]))
 
 
+@pytest.mark.skipif(
+    not (DJANGO_CAST_TEMPLATE_DIR / "cast" / "newsletter").is_dir(), reason="django-cast < 0.2.71 has no newsletter"
+)
 @pytest.mark.parametrize("language, title", [("en", "Newsletter – Blog"), ("de", "Newsletter – Blog")])
 def test_newsletter_pages_render_in_the_theme_shell(language, title):
     # django-cast renders its own page templates, which extend the shell it selects.
@@ -433,6 +444,14 @@ def test_feed_detail_shows_newsletter_signup_when_enabled(newsletter_tag, is_pod
     assert newsletter_tag.calls == [blog]
 
 
+def test_feed_detail_newsletter_form_carries_the_newsletter_language(newsletter_tag):
+    newsletter_tag.form = mark_safe(SIGNUP_FORM)
+    newsletter_tag.language = "de"
+    soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
+
+    assert soup.select_one(".cast-newsletter-section form.cast-newsletter-form").parent["lang"] == "de"
+
+
 def test_feed_detail_has_no_newsletter_section_while_newsletter_is_off(newsletter_tag):
     soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
 
@@ -449,14 +468,24 @@ def test_feed_detail_without_django_cast_newsletter_support(monkeypatch):
     assert not soup.select(".cast-newsletter-section")
 
 
+class BrokenTagLibraryFinder:
+    """Import the tag library as if one of its own imports were missing."""
+
+    def find_spec(self, name, path=None, target=None):
+        if name == NEWSLETTER_TAG_MODULE:
+            raise ModuleNotFoundError("No module named 'cast.newsletter.mail'", name="cast.newsletter.mail")
+        return None
+
+
 def test_newsletter_tag_does_not_hide_other_import_errors(monkeypatch):
     from cast_bootstrap5.templatetags.cast_bootstrap5_newsletter import bootstrap5_newsletter_signup_form
 
     monkeypatch.delitem(sys.modules, NEWSLETTER_TAG_MODULE)
-    monkeypatch.setitem(sys.modules, "cast.newsletter.mail", None)
+    monkeypatch.setattr(sys, "meta_path", [BrokenTagLibraryFinder(), *sys.meta_path])
 
-    with pytest.raises(ModuleNotFoundError):
+    with pytest.raises(ModuleNotFoundError) as error:
         bootstrap5_newsletter_signup_form(Context({}))
+    assert error.value.name == "cast.newsletter.mail"
 
 
 def test_german_newsletter_heading_is_translated(german, newsletter_tag):

@@ -442,8 +442,9 @@ email" section while the newsletter is enabled for the blog's site. The
 wraps django-cast's `newsletter_signup_form`, which exists from django-cast
 0.2.71 on. It imports it only when it runs, so with older django-cast
 releases, as with the newsletter switched off, the tag renders nothing and the
-section is left out. Sites that override `feed_detail.html` are unaffected;
-they can use the same tag:
+section is left out. The form is written in the newsletter's language, so the
+tag wraps it in an element with that `lang`. Sites that override
+`feed_detail.html` are unaffected; they can use the same tag:
 
 ```django
 {% load cast_bootstrap5_newsletter %}
@@ -452,7 +453,8 @@ they can use the same tag:
 ```
 
 `cast.css` styles the form fields and buttons of `.cast-newsletter` and
-`.cast-newsletter-form`. The submit button uses dark text on the accent color
+`.cast-newsletter-form`. The email field's outline has at least 3:1 contrast
+against the page, and the submit button uses dark text on the accent color
 (5.5:1 in light mode, 10.5:1 in dark mode) and white text on the darker
 light-mode hover color (5:1).
 

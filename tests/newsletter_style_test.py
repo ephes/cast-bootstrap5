@@ -65,3 +65,12 @@ def test_newsletter_button_contrast(tokens, rules):
     text = resolve(style["color"], tokens)
     background = resolve(style["background-color"], tokens)
     assert contrast(text, background) >= 4.5, (text, background)
+
+
+@pytest.mark.parametrize("tokens", [LIGHT, DARK], ids=["light", "dark"])
+def test_newsletter_email_field_outline_contrast(tokens):
+    border = declarations(":is(.cast-newsletter,.cast-newsletter-form) input[type=email]")["border"]
+    color = resolve(border.split()[-1], tokens)
+
+    for background in ("--cast-bg", "--cast-surface"):
+        assert contrast(color, tokens[background]) >= 3, (color, background)

@@ -344,7 +344,8 @@ video {
   font: inherit;
   color: var(--cast-text);
   background-color: var(--cast-surface);
-  border: 1px solid var(--cast-border-strong);
+  // The muted text color keeps the field outline at 3:1 or more against the page.
+  border: 1px solid var(--cast-text-muted);
   border-radius: var(--cast-border-radius);
 
   &:focus-visible {
