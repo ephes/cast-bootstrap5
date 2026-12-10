@@ -47,3 +47,15 @@ def test_german_catalog_translates_theme_strings():
 
     assert german.gettext("Skip to content") == "Zum Inhalt springen"
     assert german.gettext("Transcript: %(title)s") == "Transkript: %(title)s"
+
+
+def test_german_catalog_translates_error_pages_and_gallery():
+    german = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
+
+    assert german.gettext("Page not found") == "Seite nicht gefunden"
+    assert german.gettext("Ooops!!! 500") == "Hoppla! Fehler 500"
+    assert german.gettext("Close") == "Schließen"
+    assert german.gettext("Previous") == "Zurück"
+    assert german.gettext("Open image: %(alt_text)s") == "Bild öffnen: %(alt_text)s"
+    assert german.gettext("Page navigation") == "Seitennavigation"
+    assert german.gettext("Toggle navigation") == "Navigation umschalten"

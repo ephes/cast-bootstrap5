@@ -1,9 +1,15 @@
 {% extends "./base.html" %}
+{% load i18n %}
 
-{% block title %}Permission Denied{% endblock %}
+{% block title %}{% translate "Permission Denied" %}{% endblock title %}
+
+{% block meta %}
+  {{ block.super }}
+  <meta name="robots" content="noindex, nofollow">
+{% endblock meta %}
 
 {% block content %}
-  <h1>Permission Denied!</h1>
+  <h1>{% translate "Permission Denied!" %}</h1>
 
-  <p>Authorization failed.</p>
+  <p>{% translate "Authorization failed." %}</p>
 {% endblock content %}

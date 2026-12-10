@@ -1,3 +1,4 @@
+import gettext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -12,6 +13,8 @@ if not settings.configured:
     settings.configure(USE_I18N=False, USE_TZ=True)
 
 TEMPLATES = Path(__file__).parents[1] / "cast_bootstrap5" / "templates"
+LOCALE_DIR = Path(__file__).parents[1] / "cast_bootstrap5" / "locale"
+I18N = {"i18n": "django.templatetags.i18n"}
 # Signed tokens can contain characters that must be URL-encoded.
 GALLERY_TOKEN = "7,3:abc+/="
 
@@ -34,7 +37,7 @@ def render_gallery(template_name, *, captions=None, string_if_invalid=""):
         ]
     image.caption = "Global caption must not leak"
     image.image = "Global image attribute must not replace the legacy image"
-    engine = Engine(dirs=[TEMPLATES], string_if_invalid=string_if_invalid)
+    engine = Engine(dirs=[TEMPLATES], string_if_invalid=string_if_invalid, libraries=I18N)
     with patch("django.urls.reverse", return_value="/gallery/modal/"):
         rendered = engine.get_template(f"cast/bootstrap5/{template_name}").render(Context(context))
     assert image.caption == "Global caption must not leak"
@@ -83,7 +86,7 @@ def test_htmx_indices_select_matching_image_pks_including_duplicates():
         assert link.img["alt"] == ("Other image" if selected_pk == 3 else "Alt text")
 
 
-def test_modal_navigation_carries_the_signed_gallery_token():
+def render_gallery_modal():
     rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
     image = SimpleNamespace(pk=7, default_alt_text="Alt text", modal=rendition, gallery_index=1)
     neighbour = SimpleNamespace(pk=3, default_alt_text="Other", modal=rendition, gallery_index=0)
@@ -95,10 +98,14 @@ def test_modal_navigation_carries_the_signed_gallery_token():
         "block_id": "example",
         "gallery_token": GALLERY_TOKEN,
     }
-    engine = Engine(dirs=[TEMPLATES])
+    engine = Engine(dirs=[TEMPLATES], libraries=I18N)
     with patch("django.urls.reverse", return_value="/gallery/modal/"):
         rendered = engine.get_template("cast/bootstrap5/gallery_modal.html").render(Context(context))
-    soup = BeautifulSoup(rendered, "html.parser")
+    return BeautifulSoup(rendered, "html.parser")
+
+
+def test_modal_navigation_carries_the_signed_gallery_token():
+    soup = render_gallery_modal()
 
     for button_id, index in [("data-prev", "0"), ("data-next", "2")]:
         query = parse_qs(urlsplit(soup.find(id=button_id)["data-hx-get"]).query)
@@ -108,3 +115,53 @@ def test_modal_navigation_carries_the_signed_gallery_token():
             "block_id": ["example"],
             "gallery_token": [GALLERY_TOKEN],
         }
+
+
+@pytest.fixture
+def german(monkeypatch):
+    """Render templates with the theme's compiled German catalog."""
+    from django.utils import translation
+
+    catalog = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
+    monkeypatch.setattr(translation._trans, "gettext", catalog.gettext)
+
+
+def test_gallery_labels_default_to_english():
+    soup = render_gallery("gallery.html")
+    links = soup.select(".cast-gallery-container > a.cast-image-gallery-thumbnail")
+    assert links[0]["aria-label"] == "Open image: Alt text"
+    assert soup.select_one("image-gallery-bs5")["data-label-previous"] == "Previous"
+    modal = render_gallery_modal()
+    assert modal.find(id="data-prev").get_text(strip=True) == "Previous"
+    assert modal.select_one(".btn-close")["aria-label"] == "Close"
+
+
+def test_german_gallery_modal_is_translated(german):
+    soup = render_gallery_modal()
+
+    assert soup.find(id="data-prev").get_text(strip=True) == "Zurück"
+    assert soup.find(id="data-next").get_text(strip=True) == "Weiter"
+    assert soup.select_one(".btn-close")["aria-label"] == "Schließen"
+
+
+@pytest.mark.parametrize("template_name", ["gallery.html", "gallery_htmx.html"])
+def test_german_gallery_is_translated(german, template_name):
+    soup = render_gallery(template_name)
+
+    assert soup.select_one(".sr-only").get_text() == "Bildergalerie"
+    assert soup.select_one(".btn-close")["aria-label"] == "Schließen"
+    assert soup.select_one(".modal-body a")["aria-label"] == "Bild in voller Größe öffnen"
+    links = soup.select(".cast-gallery-container > a.cast-image-gallery-thumbnail")
+    assert links[0]["aria-label"] == "Bild öffnen: Alt text"
+
+
+def test_german_gallery_passes_translated_labels_to_the_script(german):
+    gallery = render_gallery("gallery.html").select_one("image-gallery-bs5")
+
+    # image-gallery-bs5.ts reads these for the controls it creates itself.
+    assert gallery["data-label-previous"] == "Zurück"
+    assert gallery["data-label-next"] == "Weiter"
+    assert gallery["data-label-loading"] == "Bild wird geladen"
+    assert gallery["data-label-load-error"] == "Das Bild konnte nicht geladen werden."
+    assert gallery["data-label-retry"] == "Bild erneut laden"
+    assert gallery["data-label-open-original"] == "Originalbild öffnen"

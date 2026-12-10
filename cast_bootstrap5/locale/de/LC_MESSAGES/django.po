@@ -17,6 +17,67 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: templates/cast/bootstrap5/400.html
+msgid "Bad Request"
+msgstr "Ungültige Anfrage"
+
+#: templates/cast/bootstrap5/400.html
+msgid "Bad request!"
+msgstr "Ungültige Anfrage!"
+
+#: templates/cast/bootstrap5/400.html
+msgid "Something in your request was just not right."
+msgstr "Mit deiner Anfrage stimmte etwas nicht."
+
+#: templates/cast/bootstrap5/403.html
+msgid "Permission Denied"
+msgstr "Zugriff verweigert"
+
+#: templates/cast/bootstrap5/403.html
+msgid "Permission Denied!"
+msgstr "Zugriff verweigert!"
+
+#: templates/cast/bootstrap5/403.html
+msgid "Authorization failed."
+msgstr "Die Autorisierung ist fehlgeschlagen."
+
+#: templates/cast/bootstrap5/403_csrf.html
+msgid "Forbidden (403)"
+msgstr "Verboten (403)"
+
+#: templates/cast/bootstrap5/403_csrf.html
+msgid "CSRF verification failed. Request aborted."
+msgstr "CSRF-Prüfung fehlgeschlagen. Anfrage abgebrochen."
+
+#: templates/cast/bootstrap5/404.html
+msgid "Page not found"
+msgstr "Seite nicht gefunden"
+
+#: templates/cast/bootstrap5/404.html
+msgid "This is not the page you were looking for."
+msgstr "Diese Seite gibt es nicht."
+
+#: templates/cast/bootstrap5/500.html
+msgid "Server Error"
+msgstr "Serverfehler"
+
+#: templates/cast/bootstrap5/500.html
+msgid "Ooops!!! 500"
+msgstr "Hoppla! Fehler 500"
+
+#: templates/cast/bootstrap5/500.html
+msgid "Looks like something went wrong!"
+msgstr "Da ist etwas schiefgelaufen!"
+
+#: templates/cast/bootstrap5/500.html
+msgid ""
+"We track these errors automatically, but if the problem persists feel free "
+"to contact us. In the meantime, try refreshing."
+msgstr ""
+"Wir erfassen diese Fehler automatisch. Wenn das Problem bestehen bleibt, "
+"melde dich gern bei uns. Bis dahin hilft es vielleicht, die Seite neu zu "
+"laden."
+
 #: templates/cast/bootstrap5/_active_filters.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Active filters"
@@ -89,9 +150,12 @@ msgid "Finding posts…"
 msgstr ""
 
 #: templates/cast/bootstrap5/_search_modal.html
+#: templates/cast/bootstrap5/gallery.html
+#: templates/cast/bootstrap5/gallery_htmx.html
+#: templates/cast/bootstrap5/gallery_modal.html
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Close"
-msgstr ""
+msgstr "Schließen"
 
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Matching posts"
@@ -139,8 +203,16 @@ msgid "Skip to content"
 msgstr "Zum Inhalt springen"
 
 #: templates/cast/bootstrap5/base.html
+msgid "Navbar layout preview"
+msgstr "Vorschau des Navigationslayouts"
+
+#: templates/cast/bootstrap5/base.html
+msgid "Toggle navigation"
+msgstr "Navigation umschalten"
+
+#: templates/cast/bootstrap5/base.html
 msgid "Scroll to top"
-msgstr ""
+msgstr "Nach oben scrollen"
 
 #: templates/cast/bootstrap5/blog_list_of_posts.html
 #: templates/cast/bootstrap5/styleguide/sections.html
@@ -192,13 +264,56 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
+#: templates/cast/bootstrap5/gallery.html
+#: templates/cast/bootstrap5/gallery_modal.html
 #: templates/cast/bootstrap5/pagination.html
 msgid "Previous"
 msgstr "Zurück"
 
+#: templates/cast/bootstrap5/gallery.html
+#: templates/cast/bootstrap5/gallery_modal.html
 #: templates/cast/bootstrap5/pagination.html
 msgid "Next"
 msgstr "Weiter"
+
+#: templates/cast/bootstrap5/gallery.html
+msgid "Loading image"
+msgstr "Bild wird geladen"
+
+#: templates/cast/bootstrap5/gallery.html
+msgid "Could not load image."
+msgstr "Das Bild konnte nicht geladen werden."
+
+#: templates/cast/bootstrap5/gallery.html
+msgid "Retry loading image"
+msgstr "Bild erneut laden"
+
+#: templates/cast/bootstrap5/gallery.html
+msgid "Open original image"
+msgstr "Originalbild öffnen"
+
+#: templates/cast/bootstrap5/gallery.html
+#: templates/cast/bootstrap5/gallery_htmx.html
+msgid "Image gallery"
+msgstr "Bildergalerie"
+
+#: templates/cast/bootstrap5/gallery.html
+#: templates/cast/bootstrap5/gallery_htmx.html
+msgid "Open full-size image"
+msgstr "Bild in voller Größe öffnen"
+
+#: templates/cast/bootstrap5/gallery_thumbnail.html
+#, python-format
+msgid "Open image: %(alt_text)s"
+msgstr "Bild öffnen: %(alt_text)s"
+
+#: templates/cast/bootstrap5/gallery_thumbnail.html
+msgid "Open image"
+msgstr "Bild öffnen"
+
+#: templates/cast/bootstrap5/pagination.html
+msgid "Page navigation"
+msgstr "Seitennavigation"
 
 #: templates/cast/bootstrap5/post.html
 msgid "Share this post"

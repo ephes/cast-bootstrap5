@@ -1,3 +1,4 @@
+{% load i18n %}
 <a
   href="{{ image.modal.src.jpeg }}"
   {% if use_htmx %}
@@ -6,7 +7,7 @@
     data-hx-target="#imageGalleryModal-{{ block.id }}"
   {% endif %}
   class="cast-image-gallery-thumbnail"
-  aria-label="{% if image.default_alt_text %}Open image: {{ image.default_alt_text }}{% else %}Open image{% endif %}"
+  aria-label="{% if image.default_alt_text %}{% blocktranslate trimmed with alt_text=image.default_alt_text %}Open image: {{ alt_text }}{% endblocktranslate %}{% else %}{% translate "Open image" %}{% endif %}"
   {% if caption %}aria-describedby="caption-{{ block.id }}-{{ forloop.counter0 }}"{% endif %}
   data-full="{{ image.modal.src.jpeg }}"
   data-bs-toggle="modal"

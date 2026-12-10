@@ -1,7 +1,8 @@
+{% load i18n %}
 <div class="modal-dialog modal-lg cast-gallery-lg" role="document">
   <div class="modal-content cast-gallery-content">
     <div class="modal-header cast-gallery-header">
-      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}">
       </button>
     </div>
     <div class="modal-body cast-gallery-body">
@@ -34,7 +35,7 @@
           data-hx-target="#imageGalleryModal-{{ block_id }}"
         {% endif %}
       >
-        Prev
+        {% translate "Previous" %}
       </button>
       <button
         id="data-next"
@@ -46,7 +47,7 @@
           data-hx-target="#imageGalleryModal-{{ block_id }}"
         {% endif %}
       >
-        Next
+        {% translate "Next" %}
       </button>
     </div>
   </div>

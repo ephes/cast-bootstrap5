@@ -1,3 +1,4 @@
+import gettext
 import json
 import re
 import tomllib
@@ -6,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import cast
+import pytest
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.template import Context, Engine
 
@@ -182,10 +185,129 @@ def test_inline_script_translation_is_javascript_escaped():
 
     # A translation inside a JavaScript string literal needs escapejs, not only
     # HTML autoescaping (quotes, backslashes, newlines, U+2028).
-    assert "{% trans \"Link copied\" as cast_link_copied %}{{ cast_link_copied|escapejs }}" in template
+    assert '{% trans "Link copied" as cast_link_copied %}{{ cast_link_copied|escapejs }}' in template
     assert "'{% trans \"Link copied\" %}'" not in template
     engine = Engine(libraries={"i18n": "django.templatetags.i18n"})
-    rendered = engine.from_string(
-        "'{% load i18n %}{% trans \"It's\" as label %}{{ label|escapejs }}'"
-    ).render(Context())
+    rendered = engine.from_string("'{% load i18n %}{% trans \"It's\" as label %}{{ label|escapejs }}'").render(
+        Context()
+    )
     assert rendered == "'It\\u0027s'"
+
+
+LOCALE_DIR = ROOT / "cast_bootstrap5" / "locale"
+ERROR_PAGES = ["400.html", "403.html", "403_csrf.html", "404.html", "500.html"]
+ERROR_TEXTS_EN = {
+    "Something in your request was just not right.",
+    "Authorization failed.",
+    "CSRF verification failed. Request aborted.",
+    "This is not the page you were looking for.",
+    "Looks like something went wrong!",
+}
+# Stands in for base.html, which needs the full django-cast app setup; it keeps
+# the blocks the page templates fill.
+STUB_BASE = (
+    "<html><head><title>{% block title %}{% endblock title %}</title>"
+    '{% block meta %}<meta charset="utf-8">{% endblock meta %}</head>'
+    "<body>{% block content %}{% endblock content %}</body></html>"
+)
+
+
+@pytest.fixture
+def german(monkeypatch):
+    """Render templates with the theme's compiled German catalog."""
+    from django.utils import translation
+
+    catalog = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
+    monkeypatch.setattr(translation._trans, "gettext", catalog.gettext)
+
+
+def render_page(template_name, context=None):
+    engine = Engine(
+        loaders=[
+            ("django.template.loaders.locmem.Loader", {"cast/bootstrap5/base.html": STUB_BASE}),
+            ("django.template.loaders.filesystem.Loader", [ROOT / "cast_bootstrap5" / "templates"]),
+        ],
+        libraries={"i18n": "django.templatetags.i18n"},
+    )
+    rendered = engine.get_template(f"cast/bootstrap5/{template_name}").render(Context(context or {}))
+    return BeautifulSoup(rendered, "html.parser")
+
+
+@pytest.mark.parametrize("template_name", ERROR_PAGES)
+def test_error_pages_have_exactly_one_noindex(template_name):
+    soup = render_page(template_name)
+
+    robots = soup.find_all("meta", attrs={"name": "robots"})
+    assert [meta["content"] for meta in robots] == ["noindex, nofollow"]
+    assert soup.title.get_text(strip=True)
+    assert soup.h1.get_text(strip=True)
+
+
+@pytest.mark.parametrize(
+    "template_name, title, heading",
+    [
+        ("400.html", "Ungültige Anfrage", "Ungültige Anfrage!"),
+        ("403.html", "Zugriff verweigert", "Zugriff verweigert!"),
+        ("403_csrf.html", "Verboten (403)", "Verboten (403)"),
+        ("404.html", "Seite nicht gefunden", "Seite nicht gefunden"),
+        ("500.html", "Serverfehler", "Hoppla! Fehler 500"),
+    ],
+)
+def test_german_error_pages_are_translated(german, template_name, title, heading):
+    soup = render_page(template_name)
+
+    assert soup.title.get_text(strip=True) == title
+    assert soup.h1.get_text(strip=True) == heading
+    assert soup.p.get_text(strip=True)
+    assert not ERROR_TEXTS_EN & set(soup.stripped_strings)
+
+
+def test_german_404_page_body_is_translated(german):
+    soup = render_page("404.html")
+
+    assert soup.p.get_text(strip=True) == "Diese Seite gibt es nicht."
+
+
+@pytest.mark.parametrize(
+    "template_name, context",
+    [
+        ("transcript.html", {"transcript": {"transcripts": []}, "episode": None}),
+        ("feed_detail.html", {"is_podcast": False}),
+    ],
+)
+@pytest.mark.parametrize("noindex", [True, False])
+def test_transcript_and_feed_detail_follow_blog_noindex(template_name, context, noindex):
+    blog = SimpleNamespace(noindex=noindex, title="Blog")
+    soup = render_page(template_name, {**context, "blog": blog})
+
+    robots = [meta["content"] for meta in soup.find_all("meta", attrs={"name": "robots"})]
+    assert robots == (["noindex"] if noindex else [])
+    # The theme's base meta block is kept.
+    assert soup.find("meta", attrs={"charset": "utf-8"})
+
+
+def test_transcript_without_blog_is_indexable():
+    soup = render_page("transcript.html", {"transcript": {"transcripts": []}, "episode": None})
+
+    assert not soup.find_all("meta", attrs={"name": "robots"})
+
+
+def test_german_pagination_label_is_translated(german):
+    engine = Engine(dirs=[ROOT / "cast_bootstrap5" / "templates"], libraries={"i18n": "django.templatetags.i18n"})
+    rendered = engine.get_template("cast/bootstrap5/pagination.html").render(
+        Context(
+            {"is_paginated": True, "page_range": [1, 2], "page_number": 1, "has_next": True, "next_page_number": 2}
+        )
+    )
+    soup = BeautifulSoup(rendered, "html.parser")
+
+    assert soup.nav["aria-label"] == "Seitennavigation"
+    assert soup.select_one(".page-control a").get_text(strip=True) == "Weiter"
+
+
+def test_base_navigation_labels_are_translatable():
+    template = (TEMPLATE_DIR / "base.html").read_text()
+
+    assert "aria-label=\"{% translate 'Toggle navigation' %}\"" in template
+    assert "aria-label=\"{% translate 'Navbar layout preview' %}\"" in template
+    assert 'aria-label="Toggle navigation"' not in template

@@ -1,11 +1,17 @@
 {% extends "./base.html" %}
+{% load i18n %}
 
-{% block title %}Server Error{% endblock %}
+{% block title %}{% translate "Server Error" %}{% endblock title %}
+
+{% block meta %}
+  {{ block.super }}
+  <meta name="robots" content="noindex, nofollow">
+{% endblock meta %}
 
 {% block content %}
-  <h1>Ooops!!! 500</h1>
+  <h1>{% translate "Ooops!!! 500" %}</h1>
 
-  <h3>Looks like something went wrong!</h3>
+  <h3>{% translate "Looks like something went wrong!" %}</h3>
 
-  <p>We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing.</p>
+  <p>{% translate "We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing." %}</p>
 {% endblock content %}

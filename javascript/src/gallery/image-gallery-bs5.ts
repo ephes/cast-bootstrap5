@@ -169,7 +169,7 @@ export default class ImageGalleryBs5 extends HTMLElement {
             const spinner = document.createElement("div");
             spinner.className = "spinner-border text-secondary";
             spinner.setAttribute("role", "status");
-            spinner.setAttribute("aria-label", "Loading image");
+            spinner.setAttribute("aria-label", this.label("labelLoading", "Loading image"));
             indicator.appendChild(spinner);
 
             modalBody.appendChild(indicator);
@@ -239,18 +239,18 @@ export default class ImageGalleryBs5 extends HTMLElement {
             error.className = "cast-gallery-error";
             error.setAttribute("role", "alert");
             const message = document.createElement("p");
-            message.textContent = "Could not load image.";
+            message.textContent = this.label("labelLoadError", "Could not load image.");
             const retry = document.createElement("button");
             retry.type = "button";
             retry.className = "btn btn-primary";
-            retry.textContent = "Retry loading image";
+            retry.textContent = this.label("labelRetry", "Retry loading image");
             retry.addEventListener("click", () => {
                 if (this.isConnected && thumbnail?.isConnected && this.currentImage === thumbnail) {
                     this.setModalImage(thumbnail, modal);
                 }
             });
             const original = document.createElement("a");
-            original.textContent = "Open original image";
+            original.textContent = this.label("labelOpenOriginal", "Open original image");
             original.setAttribute("href", modalImage.closest("a")?.getAttribute("href") ?? "");
             error.append(message, retry, " ", original);
             this.getModalBody(modal)?.append(error);
@@ -371,6 +371,12 @@ export default class ImageGalleryBs5 extends HTMLElement {
         this.currentImage = null;
     }
 
+    // Server-rendered (translated) labels come from data-label-* attributes on
+    // the element; markup without them keeps the English defaults.
+    private label(key: string, fallback: string): string {
+        return this.dataset[key] || fallback;
+    }
+
     setModalImage(img: HTMLElement, modal?: HTMLElement | null):boolean {
         if (img.closest("image-gallery-bs5") !== this || !img.matches("img")) return false;
         const thumbnailPicture = img.parentElement;
@@ -445,7 +451,9 @@ export default class ImageGalleryBs5 extends HTMLElement {
                 button.id = direction;
                 button.type = "button";
                 button.className = "btn btn-primary";
-                button.textContent = direction === "data-prev" ? "Prev" : "Next";
+                button.textContent = direction === "data-prev"
+                    ? this.label("labelPrevious", "Prev")
+                    : this.label("labelNext", "Next");
                 modalFooter.appendChild(button);
             }
             const reference = modalImage.getAttribute(direction);

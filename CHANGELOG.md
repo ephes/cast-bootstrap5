@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Translate the error pages (400, 403, CSRF 403, 404, 500) and give each one a
+  single `noindex, nofollow` robots tag. Gallery labels, the navbar toggle and
+  layout preview and the pagination landmark are translatable too, with German
+  translations. The JavaScript gallery takes its previous/next, loading and
+  error texts from `data-label-*` attributes rendered by `gallery.html`.
+
+- Add the blog `noindex` robots tag to the transcript and feed detail pages.
+
 - Relock the development environment on django-cast `develop` (0.2.71), which
   brings Pillow 13.0.0 and Soup Sieve 4.1.4, and raise filelock to 4.4.2,
   virtualenv to 21.17.2 and tornado to 6.6.2 for their advisories. The lockfile

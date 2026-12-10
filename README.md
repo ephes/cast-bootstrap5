@@ -128,6 +128,14 @@ signed `gallery_token` with every modal request (required since django-cast
 the shared image itself is unchanged. Captions appear below thumbnails, not in
 the enlarged-image modal.
 
+The gallery labels (close button, modal heading, thumbnail and full-size links,
+previous/next buttons) are translatable. The JavaScript gallery creates its
+previous/next buttons and its loading and error messages itself; `gallery.html`
+passes their translated texts as `data-label-previous`, `data-label-next`,
+`data-label-loading`, `data-label-load-error`, `data-label-retry` and
+`data-label-open-original` on `<image-gallery-bs5>`. Without these attributes
+(an overridden template) the script keeps its English defaults.
+
 ## Page transitions
 
 With django-cast 0.2.67 or newer (the minimum this theme requires), ordinary
@@ -555,6 +563,14 @@ Both `django.po` and the compiled `django.mo` are committed and included in the
 package, so sites with `USE_I18N = True` and a German active language render the
 translated theme strings without running `compilemessages` themselves. Strings
 without a German translation fall back to English.
+
+The error pages (`400.html`, `403.html`, `403_csrf.html`, `404.html`,
+`500.html`) are translated and carry exactly one
+`<meta name="robots" content="noindex, nofollow">`. Blog list, post, episode,
+transcript and feed detail pages add `<meta name="robots" content="noindex">`
+when the blog has `noindex` set. This tag only reaches pages rendered by these
+templates; a site that overrides one of them needs its own tag (or a
+django-cast version that sends the `X-Robots-Tag` header for `noindex` blogs).
 
 The `<html lang>` attribute of `base.html` follows the active language
 (`get_current_language`), so a German request renders `lang="de"`. With

@@ -488,6 +488,84 @@ describe("image gallery test", () => {
         expect(modalBody.querySelector('[role="alert"]')?.textContent).toContain("Could not load image");
     });
 
+    test("gallery uses server-rendered labels for generated controls and errors", () => {
+        const gallery = new ImageGalleryBs5();
+        gallery.id = "gallery-test";
+        const labels: Record<string, string> = {
+            "data-label-previous": "Zurück",
+            "data-label-next": "Weiter",
+            "data-label-loading": "Bild wird geladen",
+            "data-label-load-error": "Bild konnte nicht geladen werden.",
+            "data-label-retry": "Bild erneut laden",
+            "data-label-open-original": "Originalbild öffnen",
+        };
+        for (const [name, value] of Object.entries(labels)) gallery.setAttribute(name, value);
+        gallery.innerHTML = `
+            <div class="cast-gallery-container">
+                <a class="cast-image-gallery-thumbnail" data-bs-target="#gallery-modal" data-full="image-0.jpg">
+                    <picture>
+                        <source data-modal-srcset="modal-0.avif 1000w" type="image/avif" />
+                        <img id="img-0" data-modal-src="modal-0.jpg" data-prev="false" data-next="img-1" alt="First" />
+                    </picture>
+                </a>
+                <a class="cast-image-gallery-thumbnail" data-bs-target="#gallery-modal" data-full="image-1.jpg">
+                    <picture>
+                        <source data-modal-srcset="modal-1.avif 1000w" type="image/avif" />
+                        <img id="img-1" data-modal-src="modal-1.jpg" data-prev="img-0" data-next="false" alt="Second" />
+                    </picture>
+                </a>
+            </div>
+            <div id="gallery-modal" class="modal">
+                <div class="modal-body">
+                    <a><picture><source /><img /></picture></a>
+                </div>
+                <div class="modal-footer"></div>
+            </div>
+        `;
+
+        document.body.appendChild(gallery);
+        gallery.connectedCallback();
+
+        const modalImage = gallery.querySelector("#gallery-modal .modal-body img") as HTMLImageElement;
+        const modalBody = gallery.querySelector("#gallery-modal .modal-body") as HTMLElement;
+        Object.defineProperty(modalImage, "complete", { configurable: true, get: () => false });
+        Object.defineProperty(modalImage, "naturalWidth", { configurable: true, get: () => 0 });
+
+        const thumbnailLink = gallery.querySelector(".cast-image-gallery-thumbnail") as HTMLElement;
+        thumbnailLink.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+        expect(document.querySelector("#data-prev")?.textContent).toBe("Zurück");
+        expect(document.querySelector("#data-next")?.textContent).toBe("Weiter");
+        expect(modalBody.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe("Bild wird geladen");
+
+        modalImage.dispatchEvent(new dom.window.Event("error"));
+        const alert = modalBody.querySelector('[role="alert"]') as HTMLElement;
+        expect(alert.querySelector("p")?.textContent).toBe("Bild konnte nicht geladen werden.");
+        expect(alert.querySelector("button")?.textContent).toBe("Bild erneut laden");
+        expect(alert.querySelector("a")?.textContent).toBe("Originalbild öffnen");
+    });
+
+    test("gallery keeps English control labels without server-rendered labels", () => {
+        const gallery = new ImageGalleryBs5();
+        gallery.innerHTML = `
+            <div class="cast-gallery-container">
+                <a class="cast-image-gallery-thumbnail" data-bs-target="#plain-modal" data-full="image-0.jpg">
+                    <picture>
+                        <source data-modal-srcset="modal-0.avif 1000w" type="image/avif" />
+                        <img id="plain-img" data-modal-src="modal-0.jpg" data-prev="false" data-next="false" alt="First" />
+                    </picture>
+                </a>
+            </div>
+            <div id="plain-modal" class="modal">
+                <div class="modal-body"><a><picture><source /><img /></picture></a></div>
+                <div class="modal-footer"></div>
+            </div>
+        `;
+        document.body.appendChild(gallery);
+        gallery.setModalImage(gallery.querySelector("#plain-img") as HTMLElement);
+        expect(document.querySelector("#data-prev")?.textContent).toBe("Prev");
+        expect(document.querySelector("#data-next")?.textContent).toBe("Next");
+    });
+
     test("gallery clears old loading listeners on rapid navigation", () => {
         const gallery = new ImageGalleryBs5();
         gallery.id = "gallery-test";

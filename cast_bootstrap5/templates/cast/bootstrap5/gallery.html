@@ -1,4 +1,13 @@
-<image-gallery-bs5 id="gallery-{{ block.id }}">
+{% load i18n %}
+<image-gallery-bs5
+  id="gallery-{{ block.id }}"
+  data-label-previous="{% translate 'Previous' %}"
+  data-label-next="{% translate 'Next' %}"
+  data-label-loading="{% translate 'Loading image' %}"
+  data-label-load-error="{% translate 'Could not load image.' %}"
+  data-label-retry="{% translate 'Retry loading image' %}"
+  data-label-open-original="{% translate 'Open original image' %}"
+>
   <div class="cast-gallery-container">
     {% for entry in gallery_entries|default:images %}
       {% if gallery_entries %}
@@ -13,12 +22,12 @@
       <div class="modal-dialog modal-lg cast-gallery-lg" role="document">
         <div class="modal-content cast-gallery-content">
           <div class="modal-header cast-gallery-header">
-            <h2 id="galleryModalLabel-{{ block.id }}" class="sr-only">Image gallery</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+            <h2 id="galleryModalLabel-{{ block.id }}" class="sr-only">{% translate "Image gallery" %}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}">
             </button>
           </div>
           <div class="modal-body cast-gallery-body">
-            <a href="{% if images %}{{ images.0.modal.src.jpeg }}{% else %}#{% endif %}" aria-label="Open full-size image">
+            <a href="{% if images %}{{ images.0.modal.src.jpeg }}{% else %}#{% endif %}" aria-label="{% translate 'Open full-size image' %}">
               {% with placeholder_src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" %}
                 <picture class="modal-picture">
                   <source class="modal-source" srcset="{{ placeholder_src }} 1w" sizes="1px" type="image/avif">
