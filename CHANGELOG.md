@@ -3,8 +3,8 @@
 ## Unreleased
 
 - Support CSP nonces for the inline color-mode and sharing scripts, use the
-  post teaser for search descriptions, and include django-cast’s feed links
-  when available. Translate the Home link in all navbar layouts and give
+  post teaser for search descriptions when django-cast supplies it, and include
+  feed links when its autodiscovery tag is available. Translate the Home link in all navbar layouts and give
   decorative gallery placeholders empty alternative text.
 - Update the development lock to Wagtail 8.0.2.
 
