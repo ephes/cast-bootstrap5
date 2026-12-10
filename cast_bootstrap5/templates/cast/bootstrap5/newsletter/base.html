@@ -1,0 +1,18 @@
+{% extends "cast/bootstrap5/base.html" %}
+{% comment %}
+  Shell of django-cast's newsletter pages (signup, confirmation, unsubscribe) in
+  the theme layout. django-cast picks it up as cast/<theme>/newsletter/base.html;
+  the pages fill newsletter_title (text only) and newsletter_content.
+{% endcomment %}
+
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
+
+{% block additionalheaders %}
+  <meta name="robots" content="noindex">
+{% endblock additionalheaders %}
+
+{% block content %}
+  <div class="cast-reading cast-newsletter">
+    {% block newsletter_content %}{% endblock newsletter_content %}
+  </div>
+{% endblock content %}

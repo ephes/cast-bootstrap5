@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Render django-cast's newsletter pages (signup, confirmation, unsubscribe) in
+  the theme layout through `cast/bootstrap5/newsletter/base.html`, with navbar,
+  skip link and a single `noindex` robots tag. `cast.css` styles the newsletter
+  form; the submit button has dark text on the accent color for at least 4.5:1
+  contrast in light and dark mode.
+
+- Show the newsletter signup form in a "By email" section ("Per E-Mail") on
+  the feed detail page while the newsletter is enabled. The new
+  `bootstrap5_newsletter_signup_form` tag in `cast_bootstrap5_newsletter`
+  renders nothing with django-cast releases before 0.2.71, which have no
+  signup form tag.
+
 - Translate the error pages (400, 403, CSRF 403, 404, 500) and give each one a
   single `noindex, nofollow` robots tag. Gallery labels, the navbar toggle and
   layout preview and the pagination landmark are translatable too, with German

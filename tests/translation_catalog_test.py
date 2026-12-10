@@ -59,3 +59,9 @@ def test_german_catalog_translates_error_pages_and_gallery():
     assert german.gettext("Open image: %(alt_text)s") == "Bild öffnen: %(alt_text)s"
     assert german.gettext("Page navigation") == "Seitennavigation"
     assert german.gettext("Toggle navigation") == "Navigation umschalten"
+
+
+def test_german_catalog_translates_newsletter_heading():
+    german = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
+
+    assert german.gettext("By email") == "Per E-Mail"

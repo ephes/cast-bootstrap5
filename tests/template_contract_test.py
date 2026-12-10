@@ -1,6 +1,7 @@
 import gettext
 import json
 import re
+import sys
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,6 +12,7 @@ import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.template import Context, Engine
+from django.utils.safestring import mark_safe
 
 if not settings.configured:
     settings.configure(USE_I18N=False, USE_TZ=True)
@@ -207,9 +209,11 @@ ERROR_TEXTS_EN = {
 # the blocks the page templates fill.
 STUB_BASE = (
     "<html><head><title>{% block title %}{% endblock title %}</title>"
-    '{% block meta %}<meta charset="utf-8">{% endblock meta %}</head>'
+    '{% block meta %}<meta charset="utf-8">{% endblock meta %}'
+    "{% block additionalheaders %}{% endblock additionalheaders %}</head>"
     "<body>{% block content %}{% endblock content %}</body></html>"
 )
+NEWSLETTER_TAG_MODULE = "cast.templatetags.cast_newsletter"
 
 
 def like_trans_real(gettext_function):
@@ -232,15 +236,43 @@ def german(monkeypatch):
     monkeypatch.setattr(translation._trans, "gettext", like_trans_real(catalog.gettext))
 
 
+@pytest.fixture(autouse=True)
+def newsletter_tag(monkeypatch):
+    """Stand in for django-cast's signup form tag, which needs the full app setup.
+
+    Without a newsletter it renders nothing; tests set ``form`` to switch it on.
+    """
+    fake = SimpleNamespace(form="", calls=[])
+
+    def newsletter_signup_form(context, blog=None):
+        fake.calls.append(blog or context.get("blog"))
+        return fake.form
+
+    monkeypatch.setitem(
+        sys.modules, NEWSLETTER_TAG_MODULE, SimpleNamespace(newsletter_signup_form=newsletter_signup_form)
+    )
+    return fake
+
+
 def render_page(template_name, context=None):
+    return render_template(f"cast/bootstrap5/{template_name}", context)
+
+
+def render_template(template_name, context=None):
     engine = Engine(
         loaders=[
             ("django.template.loaders.locmem.Loader", {"cast/bootstrap5/base.html": STUB_BASE}),
-            ("django.template.loaders.filesystem.Loader", [ROOT / "cast_bootstrap5" / "templates"]),
+            (
+                "django.template.loaders.filesystem.Loader",
+                [ROOT / "cast_bootstrap5" / "templates", DJANGO_CAST_TEMPLATE_DIR],
+            ),
         ],
-        libraries={"i18n": "django.templatetags.i18n"},
+        libraries={
+            "i18n": "django.templatetags.i18n",
+            "cast_bootstrap5_newsletter": "cast_bootstrap5.templatetags.cast_bootstrap5_newsletter",
+        },
     )
-    rendered = engine.get_template(f"cast/bootstrap5/{template_name}").render(Context(context or {}))
+    rendered = engine.get_template(template_name).render(Context(context or {}))
     return BeautifulSoup(rendered, "html.parser")
 
 
@@ -334,3 +366,101 @@ def test_german_navigation_labels_escape_quotes(monkeypatch):
     )
 
     assert BeautifulSoup(rendered, "html.parser").nav["aria-label"] == 'Page navigation "x"'
+
+
+NEWSLETTER_SHELL = "cast/bootstrap5/newsletter/base.html"
+
+
+def newsletter_form_stub(value=""):
+    return SimpleNamespace(email=SimpleNamespace(value=lambda: value, errors=[]))
+
+
+@pytest.mark.parametrize("language, title", [("en", "Newsletter – Blog"), ("de", "Newsletter – Blog")])
+def test_newsletter_pages_render_in_the_theme_shell(language, title):
+    # django-cast renders its own page templates, which extend the shell it selects.
+    soup = render_template(
+        f"cast/newsletter/{language}/subscribe.html",
+        {
+            "newsletter_base_template": NEWSLETTER_SHELL,
+            "blog": SimpleNamespace(title="Blog", is_podcast=False, noindex=False),
+            "form": newsletter_form_stub(),
+            "subscribe_url": "/newsletter/blog/",
+        },
+    )
+
+    robots = [meta["content"] for meta in soup.find_all("meta", attrs={"name": "robots"})]
+    assert robots == ["noindex"]
+    assert soup.title.get_text(strip=True) == title
+    wrapper = soup.select_one("div.cast-reading.cast-newsletter")
+    assert wrapper.h1.get_text(strip=True) == title
+    assert wrapper.select_one("form.cast-newsletter-form")["action"] == "/newsletter/blog/"
+    # The theme's base meta block is kept.
+    assert soup.find("meta", attrs={"charset": "utf-8"})
+
+
+def test_newsletter_shell_keeps_the_theme_navigation_and_skip_link():
+    # base.html needs the full django-cast app setup; the shell must extend it and
+    # leave the blocks with the skip link and the navbar alone.
+    shell = (TEMPLATE_DIR / "newsletter" / "base.html").read_text()
+    base = (TEMPLATE_DIR / "base.html").read_text()
+
+    assert shell.startswith('{% extends "cast/bootstrap5/base.html" %}')
+    assert set(re.findall(r"{% block (\w+) %}", shell)) == {
+        "title",
+        "newsletter_title",
+        "additionalheaders",
+        "content",
+        "newsletter_content",
+    }
+    assert "skip-link" in base and 'class="navbar' in base
+    assert "robots" not in base
+
+
+SIGNUP_FORM = '<form class="cast-newsletter-form" method="post" action="/newsletter/blog/"></form>'
+
+
+@pytest.mark.parametrize("is_podcast", [True, False])
+def test_feed_detail_shows_newsletter_signup_when_enabled(newsletter_tag, is_podcast):
+    newsletter_tag.form = mark_safe(SIGNUP_FORM)
+    blog = SimpleNamespace(noindex=False, title="Blog")
+    soup = render_page("feed_detail.html", {"is_podcast": is_podcast, "blog": blog, "podcast_feeds": []})
+
+    section = soup.select_one("section.cast-newsletter-section")
+    assert section["aria-labelledby"] == "cast-newsletter-heading"
+    assert section.h2["id"] == "cast-newsletter-heading"
+    assert section.h2.get_text(strip=True) == "By email"
+    assert section.select_one("form.cast-newsletter-form")["action"] == "/newsletter/blog/"
+    assert newsletter_tag.calls == [blog]
+
+
+def test_feed_detail_has_no_newsletter_section_while_newsletter_is_off(newsletter_tag):
+    soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
+
+    assert newsletter_tag.calls
+    assert not soup.select(".cast-newsletter-section, .cast-newsletter-form")
+
+
+def test_feed_detail_without_django_cast_newsletter_support(monkeypatch):
+    # django-cast < 0.2.71 has no cast_newsletter tag library.
+    monkeypatch.setitem(sys.modules, NEWSLETTER_TAG_MODULE, None)
+    soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
+
+    assert soup.h1.get_text(strip=True) == "Feeds – Blog"
+    assert not soup.select(".cast-newsletter-section")
+
+
+def test_newsletter_tag_does_not_hide_other_import_errors(monkeypatch):
+    from cast_bootstrap5.templatetags.cast_bootstrap5_newsletter import bootstrap5_newsletter_signup_form
+
+    monkeypatch.delitem(sys.modules, NEWSLETTER_TAG_MODULE)
+    monkeypatch.setitem(sys.modules, "cast.newsletter.mail", None)
+
+    with pytest.raises(ModuleNotFoundError):
+        bootstrap5_newsletter_signup_form(Context({}))
+
+
+def test_german_newsletter_heading_is_translated(german, newsletter_tag):
+    newsletter_tag.form = mark_safe(SIGNUP_FORM)
+    soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
+
+    assert soup.select_one(".cast-newsletter-section h2").get_text(strip=True) == "Per E-Mail"
