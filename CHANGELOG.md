@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Relock the development environment on django-cast `develop` (0.2.71), which
+  brings Pillow 13.0.0 and Soup Sieve 4.1.4, and raise filelock to 4.4.2,
+  virtualenv to 21.17.2 and tornado to 6.6.2 for their advisories. The lockfile
+  now covers Python 3.11.5 and newer, matching django-cast's floor; published
+  metadata still says `requires-python = ">=3.11"`.
+
 - Update the development lockfile to Django 5.2.20 on Python 3.11 and
   Django 6.1.4 on Python 3.12 and newer.
 
