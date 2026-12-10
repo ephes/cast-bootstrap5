@@ -114,6 +114,26 @@ two consecutive timeouts suspend suggestions until the modal is reopened.
 With an older django-cast version the endpoint URL is absent and the modal
 keeps its submit-only search behavior.
 
+## Page metadata
+
+Supply the request’s `csp_nonce` in the template context (on Django 6.0+ the
+built-in `csp` context processor does this; its lazy nonce is generated on use;
+older Django versions need their own CSP integration) to authorize the
+inline color-mode and post-sharing scripts under a nonce-based CSP.
+
+When the installed django-cast exposes a plain-text post teaser, the theme
+uses that value first, matching the social preview. django-cast builds the
+teaser from the editor’s search description when filled in. With an older
+core or a page without a teaser, the theme uses the search description,
+then the title.
+
+When django-cast provides the `cast_feed_alternates` tag, the theme includes
+its feed discovery links in the head. Site overrides of `additionalheaders`
+can keep these links with `{{ block.super }}` or supply their own. Overrides
+calling `bootstrap5_feed_alternates` directly must load both libraries with
+`{% load cast_extras cast_bootstrap5_feeds %}`. The current development lock
+predates both the post teaser and the core feed tag.
+
 ## Gallery captions
 
 Gallery thumbnails display an optional plain-text caption for each gallery entry,

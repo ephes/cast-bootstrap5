@@ -522,3 +522,65 @@ def test_german_newsletter_heading_is_translated(german, newsletter_tag):
     soup = render_page("feed_detail.html", {"is_podcast": False, "blog": SimpleNamespace(noindex=False, title="Blog")})
 
     assert soup.select_one(".cast-newsletter-section h2").get_text(strip=True) == "Per E-Mail"
+
+
+@pytest.mark.parametrize("nonce_kind", ["string", "django_lazy", "absent", "empty"])
+def test_theme_inline_scripts_render_the_request_nonce(nonce_kind):
+    # Django 6.0+ ships the CSP context processor; older supported versions get the nonce elsewhere.
+    lazy_nonce = pytest.importorskip("django.utils.csp").LazyNonce if nonce_kind == "django_lazy" else None
+    engine = Engine()
+    inline_templates = set()
+    for path in TEMPLATE_DIR.rglob("*.html"):
+        for opening in re.findall(r"<script\b[^>]*>", path.read_text(), re.IGNORECASE):
+            if re.search(r"\bsrc=", opening):
+                continue
+            # Django's context processor supplies an unevaluated LazyNonce, which is falsy until read.
+            nonce = {"string": "request-123", "empty": ""}.get(nonce_kind) if lazy_nonce is None else lazy_nonce()
+            context = {} if nonce_kind == "absent" else {"csp_nonce": nonce}
+            rendered = engine.from_string(opening).render(Context(context))
+            script = BeautifulSoup(rendered, "html.parser").script
+            if script.get("type") == "application/ld+json":
+                continue
+            if nonce_kind in {"absent", "empty"}:
+                assert not script.has_attr("nonce"), path
+            else:
+                assert script.get("nonce") == str(nonce), path
+                assert script["nonce"], path
+            inline_templates.add(path.name)
+    assert {"base.html", "post.html"} <= inline_templates
+
+
+@pytest.mark.parametrize(
+    "fields,expected",
+    [
+        ({"teaser": 'One <two> & "three"', "search_description": "Older"}, 'One <two> & "three"'),
+        ({"search_description": "<p>Search</p>"}, "Search"),
+        ({}, "Title"),
+    ],
+)
+def test_base_page_description(fields, expected):
+    base = (TEMPLATE_DIR / "base.html").read_text()
+    block = base[base.index("{% block meta %}") : base.index("{% endblock meta %}") + len("{% endblock meta %}")]
+    rendered = Engine().from_string(block).render(Context({"page": {"title": "Title", **fields}}))
+    assert BeautifulSoup(rendered, "html.parser").select_one('meta[name="description"]')["content"] == expected
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_feed_alternates_follow_installed_core_tag(available):
+    from django.template import Library
+
+    engine = Engine(libraries={"cast_bootstrap5_feeds": "cast_bootstrap5.templatetags.cast_bootstrap5_feeds"})
+    extras = Library()
+    if available:
+
+        @extras.simple_tag(takes_context=True)
+        def cast_feed_alternates(context):
+            return context["feed"]
+
+    engine.template_libraries["cast_extras"] = extras
+    base = (TEMPLATE_DIR / "base.html").read_text()
+    loads = next(line for line in base.splitlines() if "load cast_extras" in line)
+    head = base.split("<head>")[1].split("</head>")[0]
+    block = head.split("{% block additionalheaders %}")[1].split("{% endblock additionalheaders %}")[0]
+    rendered = engine.from_string(loads + block).render(Context({"feed": mark_safe('<link rel="alternate">')}))
+    assert rendered.strip() == ('<link rel="alternate">' if available else "")

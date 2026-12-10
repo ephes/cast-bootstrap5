@@ -65,3 +65,17 @@ def test_german_catalog_translates_newsletter_heading():
     german = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
 
     assert german.gettext("By email") == "Per E-Mail"
+
+
+def test_home_links_and_gallery_placeholders():
+    from bs4 import BeautifulSoup
+
+    templates = LOCALE_DIR.parent / "templates" / "cast" / "bootstrap5"
+    german = gettext.translation("django", localedir=LOCALE_DIR, languages=["de"])
+    assert german.gettext("Home") == "Startseite"
+    home_links = [line for line in (templates / "base.html").read_text().splitlines() if "{% url 'home' %}" in line]
+    assert len(home_links) == 3
+    assert all('{% translate "Home" %}' in link for link in home_links)
+    for name in ("gallery.html", "gallery_htmx.html"):
+        placeholder = BeautifulSoup((templates / name).read_text(), "html.parser").select_one("img.modal-image")
+        assert placeholder["alt"] == ""

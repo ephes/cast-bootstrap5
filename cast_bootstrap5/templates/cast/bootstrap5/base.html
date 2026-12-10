@@ -1,6 +1,6 @@
 {% load static i18n %}
 {% load wagtailcore_tags %}
-{% load cast_extras %}
+{% load cast_extras cast_bootstrap5_feeds %}
 {% load django_vite %}
 {% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
@@ -13,7 +13,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       {% with page_obj=page|default:None blog_obj=blog|default:None %}
         {% if page_obj %}
-          <meta name="description" content="{{ page_obj.search_description|default:page_obj.title|default:''|striptags }}">
+          <meta name="description" content="{% firstof page_obj.teaser page_obj.search_description|default:''|striptags page_obj.title|default:''|striptags %}">
         {% elif blog_obj %}
           <meta name="description" content="{{ blog_obj.description|default:''|striptags }}">
         {% else %}
@@ -27,7 +27,7 @@
       {% endwith %}
     {% endblock meta %}
     {# Flash prevention: Set theme before CSS loads to prevent FOUC #}
-    <script>
+    <script{% if csp_nonce is not None and csp_nonce != "" %} nonce="{{ csp_nonce }}"{% endif %}>
       (function() {
         var stored;
         try { stored = localStorage.getItem('cast-theme'); } catch (e) { stored = null; }
@@ -48,7 +48,7 @@
     {% endblock css %}
     <script src="{% static 'cast/js/post-view-transition.js' %}"></script>
     {% block headerscript %}{% endblock headerscript %}
-    {% block additionalheaders %}{% endblock additionalheaders %}
+    {% block additionalheaders %}{% bootstrap5_feed_alternates %}{% endblock additionalheaders %}
   </head>
 
   <body data-hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -74,7 +74,7 @@
               {% if nav_layout == 'right' %}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                   <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Home</a>
+                    <a class="nav-link" href="{% url 'home' %}">{% translate "Home" %}</a>
                   </li>
                   {% for link, text in root_nav_links %}
                     <li class="nav-item">
@@ -90,7 +90,7 @@
               {% elif nav_layout == 'corner' %}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                   <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Home</a>
+                    <a class="nav-link" href="{% url 'home' %}">{% translate "Home" %}</a>
                   </li>
                   {% for link, text in root_nav_links %}
                     <li class="nav-item">
@@ -105,7 +105,7 @@
               {% else %}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                   <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Home</a>
+                    <a class="nav-link" href="{% url 'home' %}">{% translate "Home" %}</a>
                   </li>
                   {% for link, text in root_nav_links %}
                     <li class="nav-item">

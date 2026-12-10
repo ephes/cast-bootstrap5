@@ -211,6 +211,10 @@ msgid "Toggle navigation"
 msgstr "Navigation umschalten"
 
 #: templates/cast/bootstrap5/base.html
+msgid "Home"
+msgstr "Startseite"
+
+#: templates/cast/bootstrap5/base.html
 msgid "Scroll to top"
 msgstr "Nach oben scrollen"
 
