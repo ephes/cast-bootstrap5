@@ -233,6 +233,10 @@ msgid "Where to listen"
 msgstr ""
 
 #: templates/cast/bootstrap5/feed_detail.html
+msgid "By email"
+msgstr "Per E-Mail"
+
+#: templates/cast/bootstrap5/feed_detail.html
 msgid "Podcast Feeds"
 msgstr ""
 

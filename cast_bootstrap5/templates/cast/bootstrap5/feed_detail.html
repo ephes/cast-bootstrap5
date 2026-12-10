@@ -1,5 +1,5 @@
 {% extends "./base.html" %}
-{% load i18n %}
+{% load i18n cast_bootstrap5_newsletter %}
 
 {% block meta %}
   {{ block.super }}
@@ -63,6 +63,15 @@
         </a>
       </div>
     </section>
+
+    {# Empty while the newsletter is off or django-cast has no signup form yet (< 0.2.71). #}
+    {% bootstrap5_newsletter_signup_form blog as newsletter_signup %}
+    {% if newsletter_signup %}
+      <section class="mt-4 cast-newsletter-section" aria-labelledby="cast-newsletter-heading">
+        <h2 id="cast-newsletter-heading">{% trans "By email" %}</h2>
+        {{ newsletter_signup }}
+      </section>
+    {% endif %}
 
     {% if is_podcast %}
       <section class="mt-4">

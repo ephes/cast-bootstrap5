@@ -429,6 +429,36 @@ there. Ctrl/Cmd-K has one search owner (the active search, or the first connecte
 eligible instance); Escape closes only the active overlay. Already handled and
 composing key events retain their current behavior, as do shortcuts while typing.
 
+## Newsletter
+
+django-cast's newsletter pages (signup, "check your inbox", confirmation and
+unsubscribe) render in the theme layout, with navbar and skip link, through
+`cast/bootstrap5/newsletter/base.html`. The shell sets a single `noindex`
+robots tag and wraps the page content in `.cast-reading .cast-newsletter`.
+
+The feed detail page ("Subscribe" / "Feeds") shows the signup form in a "By
+email" section while the newsletter is enabled for the blog's site. The
+`bootstrap5_newsletter_signup_form` tag (`{% load cast_bootstrap5_newsletter %}`)
+wraps django-cast's `newsletter_signup_form`, which exists from django-cast
+0.2.71 on. It imports it only when it runs, so with older django-cast
+releases, as with the newsletter switched off, the tag renders nothing and the
+section is left out. The form is written in the newsletter's language, or in
+English when django-cast has no form template for that language, so the tag
+wraps it in an element with the language of the template that renders it. Sites that override
+`feed_detail.html` are unaffected; they can use the same tag:
+
+```django
+{% load cast_bootstrap5_newsletter %}
+{% bootstrap5_newsletter_signup_form blog as newsletter_signup %}
+{% if newsletter_signup %}{{ newsletter_signup }}{% endif %}
+```
+
+`cast.css` styles the form fields and buttons of `.cast-newsletter` and
+`.cast-newsletter-form`. The email field's outline has at least 3:1 contrast
+against the page, and the submit button uses dark text on the accent color
+(5.5:1 in light mode, 10.5:1 in dark mode) and white text on the darker
+light-mode hover color (5:1).
+
 ## Development
 ### Install javascript dependencies
 
