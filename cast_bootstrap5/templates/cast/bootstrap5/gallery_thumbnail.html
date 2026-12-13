@@ -2,16 +2,16 @@
 <a
   href="{{ image.modal.src.jpeg }}"
   {% if use_htmx %}
-    data-hx-get="{% url 'cast:gallery-modal' template_base_dir=template_base_dir %}?image_pks={{ image_pks }}&amp;current_image_index={{ forloop.counter0 }}&amp;block_id={{ block.id }}&amp;gallery_token={{ gallery_token|urlencode }}"
+    data-hx-get="{% url 'cast:gallery-modal' template_base_dir=template_base_dir %}?image_pks={{ image_pks }}&amp;current_image_index={{ forloop.counter0 }}&amp;block_id={{ gallery_id }}&amp;gallery_token={{ gallery_token|urlencode }}"
     data-hx-trigger="click"
-    data-hx-target="#imageGalleryModal-{{ block.id }}"
+    data-hx-target="#imageGalleryModal-{{ gallery_id }}"
   {% endif %}
   class="cast-image-gallery-thumbnail"
   aria-label="{% if image.default_alt_text %}{% blocktranslate trimmed with alt_text=image.default_alt_text|safe asvar open_image_label %}Open image: {{ alt_text }}{% endblocktranslate %}{{ open_image_label|force_escape }}{% else %}{% translate 'Open image' as open_image_label %}{{ open_image_label|force_escape }}{% endif %}"
-  {% if caption %}aria-describedby="caption-{{ block.id }}-{{ forloop.counter0 }}"{% endif %}
+  {% if caption %}aria-describedby="caption-{{ gallery_id }}-{{ forloop.counter0 }}"{% endif %}
   data-full="{{ image.modal.src.jpeg }}"
   data-bs-toggle="modal"
-  data-bs-target="#imageGalleryModal-{{ block.id }}"
+  data-bs-target="#imageGalleryModal-{{ gallery_id }}"
 >
   {% if caption %}<figure class="cast-gallery-figure">{% endif %}
   <picture>
@@ -24,7 +24,7 @@
       data-modal-sizes="{{ image.modal.sizes }}"
     >
     <img
-      id="img-{{ block.id }}-{{ forloop.counter0 }}"
+      id="img-{{ gallery_id }}-{{ forloop.counter0 }}"
       class="cast-gallery-thumbnail"
       alt="{{ image.default_alt_text }}"
       src="{{ image.thumbnail.src.jpeg }}"
@@ -37,11 +37,11 @@
       data-modal-sizes="{{ image.modal.sizes }}"
       data-modal-width="{{ image.modal.width }}"
       data-modal-height="{{ image.modal.height }}"
-      data-prev="{% if forloop.first %}false{% else %}img-{{ block.id }}-{{ forloop.counter0|add:"-1" }}{% endif %}"
-      data-next="{% if forloop.last %}false{% else %}img-{{ block.id }}-{{ forloop.counter0|add:"1" }}{% endif %}"
+      data-prev="{% if forloop.first %}false{% else %}img-{{ gallery_id }}-{{ forloop.counter0|add:"-1" }}{% endif %}"
+      data-next="{% if forloop.last %}false{% else %}img-{{ gallery_id }}-{{ forloop.counter0|add:"1" }}{% endif %}"
       loading="lazy"
       decoding="async"
     />
   </picture>
-  {% if caption %}<figcaption id="caption-{{ block.id }}-{{ forloop.counter0 }}">{{ caption }}</figcaption></figure>{% endif %}
+  {% if caption %}<figcaption id="caption-{{ gallery_id }}-{{ forloop.counter0 }}">{{ caption }}</figcaption></figure>{% endif %}
 </a>

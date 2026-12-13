@@ -1,4 +1,5 @@
 import gettext
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -9,17 +10,22 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.template import Context, Engine
 
+from cast_bootstrap5.templatetags.cast_bootstrap5_gallery import bootstrap5_gallery_id
+
 if not settings.configured:
     settings.configure(USE_I18N=False, USE_TZ=True)
 
 TEMPLATES = Path(__file__).parents[1] / "cast_bootstrap5" / "templates"
 LOCALE_DIR = Path(__file__).parents[1] / "cast_bootstrap5" / "locale"
-I18N = {"i18n": "django.templatetags.i18n"}
+LIBRARIES = {
+    "i18n": "django.templatetags.i18n",
+    "cast_bootstrap5_gallery": "cast_bootstrap5.templatetags.cast_bootstrap5_gallery",
+}
 # Signed tokens can contain characters that must be URL-encoded.
 GALLERY_TOKEN = "7,3:abc+/="
 
 
-def render_gallery(template_name, *, captions=None, string_if_invalid=""):
+def render_gallery(template_name, *, captions=None, string_if_invalid="", block=None):
     image_pks = [7, 3, 7] if captions is not None and len(captions) == 3 else [7, 7]
     rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
     image = SimpleNamespace(pk=7, default_alt_text="Alt text", modal=rendition, thumbnail=rendition)
@@ -27,7 +33,7 @@ def render_gallery(template_name, *, captions=None, string_if_invalid=""):
     images = [image if pk == 7 else other for pk in image_pks]
     context = {
         "images": images,
-        "block": {"id": "example"},
+        "block": {"id": "example"} if block is None else block,
         "image_pks": ",".join(map(str, image_pks)),
         "gallery_token": GALLERY_TOKEN,
     }
@@ -37,7 +43,7 @@ def render_gallery(template_name, *, captions=None, string_if_invalid=""):
         ]
     image.caption = "Global caption must not leak"
     image.image = "Global image attribute must not replace the legacy image"
-    engine = Engine(dirs=[TEMPLATES], string_if_invalid=string_if_invalid, libraries=I18N)
+    engine = Engine(dirs=[TEMPLATES], string_if_invalid=string_if_invalid, libraries=LIBRARIES)
     with patch("django.urls.reverse", return_value="/gallery/modal/"):
         rendered = engine.get_template(f"cast/bootstrap5/{template_name}").render(Context(context))
     assert image.caption == "Global caption must not leak"
@@ -86,6 +92,44 @@ def test_htmx_indices_select_matching_image_pks_including_duplicates():
         assert link.img["alt"] == ("Other image" if selected_pk == 3 else "Alt text")
 
 
+@pytest.mark.parametrize("template_name", ["gallery.html", "gallery_htmx.html"])
+@pytest.mark.parametrize("block", [{"id": None}, {"id": ""}, {}], ids=["none", "empty", "missing"])
+def test_galleries_without_block_id_get_distinct_ids(template_name, block):
+    # Blocks saved without an id rendered imageGalleryModal-None in every gallery on the page.
+    page = BeautifulSoup("".join(str(render_gallery(template_name, block=block)) for _ in range(3)), "html.parser")
+    ids = [tag["id"] for tag in page.select("[id]")]
+    assert len(ids) == len(set(ids))
+    containers = page.select(".cast-gallery-container")
+    assert len(containers) == 3
+    for container in containers:
+        modal = container.select_one(".modal")
+        gallery_id = modal["id"].removeprefix("imageGalleryModal-")
+        # django-cast's gallery modal view only accepts block ids of this shape.
+        assert re.fullmatch(r"[A-Za-z0-9_-]{1,64}", gallery_id)
+        assert modal["aria-labelledby"] == f"galleryModalLabel-{gallery_id}"
+        links = container.select(":scope > a")
+        assert [link.img["id"] for link in links] == [f"img-{gallery_id}-0", f"img-{gallery_id}-1"]
+        assert links[0].img["data-next"] == f"img-{gallery_id}-1"
+        assert all(link["data-bs-target"] == f"#{modal['id']}" for link in links)
+        if template_name == "gallery_htmx.html":
+            assert all(link["data-hx-target"] == f"#{modal['id']}" for link in links)
+            assert all(parse_qs(urlsplit(link["data-hx-get"]).query)["block_id"] == [gallery_id] for link in links)
+        else:
+            assert container.parent["id"] == f"gallery-{gallery_id}"
+
+
+@pytest.mark.parametrize("block_id", [None, "", 7, "a" * 65, 'x" onclick="alert(1)'])
+def test_gallery_id_replaces_ids_the_modal_view_would_reject(block_id):
+    first, second = bootstrap5_gallery_id(block_id), bootstrap5_gallery_id(block_id)
+    assert re.fullmatch(r"auto-[0-9a-f]{32}", first)
+    assert first != second
+
+
+def test_gallery_id_keeps_streamfield_block_ids():
+    block_id = "0b8f6a3e-3f0e-4c55-9a59-0f7f4a8c2d11"
+    assert bootstrap5_gallery_id(block_id) == block_id
+
+
 def render_gallery_modal():
     rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
     image = SimpleNamespace(pk=7, default_alt_text="Alt text", modal=rendition, gallery_index=1)
@@ -98,7 +142,7 @@ def render_gallery_modal():
         "block_id": "example",
         "gallery_token": GALLERY_TOKEN,
     }
-    engine = Engine(dirs=[TEMPLATES], libraries=I18N)
+    engine = Engine(dirs=[TEMPLATES], libraries=LIBRARIES)
     with patch("django.urls.reverse", return_value="/gallery/modal/"):
         rendered = engine.get_template("cast/bootstrap5/gallery_modal.html").render(Context(context))
     return BeautifulSoup(rendered, "html.parser")
@@ -214,7 +258,7 @@ def test_translated_attribute_values_are_escaped(quoting_catalog):
 def test_thumbnail_label_escapes_alt_text_once():
     rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
     image = SimpleNamespace(pk=7, default_alt_text='Tom & "Jerry" <3', modal=rendition, thumbnail=rendition)
-    engine = Engine(dirs=[TEMPLATES], libraries=I18N)
+    engine = Engine(dirs=[TEMPLATES], libraries=LIBRARIES)
     rendered = engine.get_template("cast/bootstrap5/gallery.html").render(
         Context({"images": [image], "block": {"id": "example"}, "image_pks": "7", "gallery_token": GALLERY_TOKEN})
     )

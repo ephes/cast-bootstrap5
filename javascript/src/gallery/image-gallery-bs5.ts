@@ -72,8 +72,10 @@ export default class ImageGalleryBs5 extends HTMLElement {
             const target = link.getAttribute("data-bs-target");
             if (target) {
                 try {
-                    const modal = document.querySelector<HTMLElement>(target);
-                    return modal && this.ownsModal(modal) ? modal : null;
+                    // Blocks saved without an id render the same target in every gallery,
+                    // so pick this gallery's match instead of the first one in the page.
+                    const modals = Array.from(document.querySelectorAll<HTMLElement>(target));
+                    return modals.find(modal => this.ownsModal(modal)) ?? null;
                 } catch {
                     return null;
                 }

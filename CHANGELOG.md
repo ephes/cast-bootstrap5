@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Open the right modal for galleries whose StreamField block has no id (for
+  example blocks written by django-cast's editor API before it assigned ids).
+  Such blocks rendered `imageGalleryModal-None` in every gallery, so a click
+  in the second or later gallery fell through to the JPEG. `gallery.html` and
+  `gallery_htmx.html` now take their DOM ids from the new
+  `bootstrap5_gallery_id` tag (`cast_bootstrap5_gallery`), which keeps the
+  block id and generates a unique one when it is missing or not a valid
+  gallery modal id. The gallery script also picks its own modal when several
+  elements match a thumbnail's `data-bs-target`.
+
 - Complete the German theme catalog, including post sharing, the Mastodon
   prompt, search and filter announcements, and Podlove playback and retry
   controls. Omit the author and separating comma on posts without an owner.

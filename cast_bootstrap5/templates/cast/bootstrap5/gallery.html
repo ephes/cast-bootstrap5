@@ -1,6 +1,7 @@
-{% load i18n %}
+{% load i18n cast_bootstrap5_gallery %}
+{% bootstrap5_gallery_id block.id as gallery_id %}
 <image-gallery-bs5
-  id="gallery-{{ block.id }}"
+  id="gallery-{{ gallery_id }}"
   data-label-previous="{% translate 'Previous' as previous_label %}{{ previous_label|force_escape }}"
   data-label-next="{% translate 'Next' as next_label %}{{ next_label|force_escape }}"
   data-label-loading="{% translate 'Loading image' as loading_label %}{{ loading_label|force_escape }}"
@@ -17,12 +18,12 @@
       {% endif %}
     {% endfor %}
     <!-- Modal -->
-    <div class="modal fade" id="imageGalleryModal-{{ block.id }}" tabindex="-1" role="dialog"
-         aria-labelledby="galleryModalLabel-{{ block.id }}" aria-hidden="true">
+    <div class="modal fade" id="imageGalleryModal-{{ gallery_id }}" tabindex="-1" role="dialog"
+         aria-labelledby="galleryModalLabel-{{ gallery_id }}" aria-hidden="true">
       <div class="modal-dialog modal-lg cast-gallery-lg" role="document">
         <div class="modal-content cast-gallery-content">
           <div class="modal-header cast-gallery-header">
-            <h2 id="galleryModalLabel-{{ block.id }}" class="sr-only">{% translate "Image gallery" %}</h2>
+            <h2 id="galleryModalLabel-{{ gallery_id }}" class="sr-only">{% translate "Image gallery" %}</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' as close_label %}{{ close_label|force_escape }}">
             </button>
           </div>

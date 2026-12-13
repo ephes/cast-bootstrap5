@@ -564,6 +564,24 @@ test.each(['[invalid', '#foreign-modal'])("invalid or foreign target %s falls ba
     expect(other.currentModal).toBeNull();
 });
 
+test("galleries rendered with the same modal ID each open their own modal", () => {
+    // Blocks without a StreamField id rendered #imageGalleryModal-None in every gallery.
+    const galleries = [fixture(), fixture(), fixture()];
+    const modals = galleries.map(gallery => gallery.querySelector<HTMLElement>(".modal")!);
+    for (const index of [1, 0, 2, 1]) {
+        const gallery = galleries[index];
+        const link = gallery.querySelectorAll<HTMLAnchorElement>(".cast-gallery-container > a")[1];
+        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+        link.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(gallery.currentModal).toBe(modals[index]);
+        expect(modals[index].querySelector("img")!.getAttribute("src")).toBe("second.jpg");
+        expect(gallery.replaceImage("data-prev")).toBe(true);
+        expect(gallery.currentImage).toBe(gallery.querySelector(".cast-gallery-container img"));
+        expect(modals[index].querySelector("img")!.getAttribute("src")).toBe("first.jpg");
+    }
+    expect(galleries.map(gallery => gallery.currentModal)).toEqual(modals);
+});
 
 test.each(['search-first', 'bootstrap-first', 'detach', 'veto'])("search and real Bootstrap share scroll ownership: %s", async (order) => {
     vi.useFakeTimers();

@@ -156,6 +156,14 @@ passes their translated texts as `data-label-previous`, `data-label-next`,
 `data-label-open-original` on `<image-gallery-bs5>`. Without these attributes
 (an overridden template) the script keeps its English defaults.
 
+Each gallery derives its DOM ids (`gallery-…`, `imageGalleryModal-…`,
+`img-…-N`, `caption-…-N`) and the HTMX `block_id` from the StreamField block
+id via `{% bootstrap5_gallery_id block.id as gallery_id %}` from
+`cast_bootstrap5_gallery`. Blocks stored without an id, or with one that
+django-cast's modal endpoint would reject, get a unique `auto-…` id per
+rendering, so several such galleries on one page still open their own modal.
+Templates that include `gallery_thumbnail.html` must set `gallery_id`.
+
 ## Page transitions
 
 With django-cast 0.2.67 or newer (the minimum this theme requires), ordinary
@@ -750,7 +758,9 @@ Enhancement first requires an owned thumbnail image/source and an owned modal
 with body, footer, source, image and original-image link. Missing or malformed
 markup, missing targets and invalid target selectors preserve ordinary link
 navigation without changing the last valid modal. Explicit Bootstrap target
-selectors must resolve to this gallery's modal. Previous/next image references
+selectors must resolve to this gallery's modal; if several elements match (for
+example duplicate IDs from blocks without an id), the gallery uses the one it
+owns. Previous/next image references
 are literal IDs scoped to the gallery, including punctuation and leading digits.
 Unmodified, noncomposing Left/Right keys navigate only from gallery-owned
 noninteractive content. A successful move prevents native scrolling; editing,
