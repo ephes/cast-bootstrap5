@@ -166,7 +166,13 @@ counters of the enclosing `{% for %}` loops (the body sections and blocks of
 every rendering, so cached and fresh pages agree, and several such galleries on
 one page, even identical ones, still open their own modal.
 `gallery_thumbnail.html` uses `gallery_id` and falls back to `block.id` for
-overridden gallery templates that do not set it.
+overridden gallery templates that do not set it. An override of
+`gallery_thumbnail.html` itself has to use `gallery_id` too: one that still
+renders `{{ block.id }}` targets `imageGalleryModal-None` for a block without
+an id, which no longer exists, and its thumbnails open the image instead of
+the modal. Identical galleries without block ids that an overridden
+`post_body.html` renders at the same loop counters, for example in two
+separate loops, share their fallback id.
 
 ## Page transitions
 
