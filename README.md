@@ -161,10 +161,10 @@ Each gallery derives its DOM ids (`gallery-…`, `imageGalleryModal-…`,
 id via `{% bootstrap5_gallery_id block as gallery_id %}` from
 `cast_bootstrap5_gallery`. Blocks stored without an id, or with one that
 django-cast's modal endpoint would reject, get an `auto-…` id derived from the
-gallery's `image_pks` and captions. It is the same on every rendering, so
-cached and fresh pages agree, and several such galleries on one page still open
-their own modal (two galleries with identical images and captions share it; the
-script then still resolves each gallery's own modal, the HTMX layout does not).
+counters of the enclosing `{% for %}` loops (the body sections and blocks of
+`post_body.html`) and the gallery's `image_pks` and captions. It is the same on
+every rendering, so cached and fresh pages agree, and several such galleries on
+one page, even identical ones, still open their own modal.
 `gallery_thumbnail.html` uses `gallery_id` and falls back to `block.id` for
 overridden gallery templates that do not set it.
 

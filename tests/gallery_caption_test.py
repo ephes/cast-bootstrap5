@@ -136,6 +136,30 @@ def test_gallery_without_block_id_keeps_its_id_between_renderings(template_name)
     assert first == second
 
 
+@pytest.mark.parametrize("template_name", ["gallery.html", "gallery_htmx.html"])
+def test_identical_galleries_without_block_id_in_a_body_loop_target_their_own_modal(template_name):
+    # post_body.html renders each content block inside nested {% for %} loops.
+    rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
+    image = SimpleNamespace(pk=7, default_alt_text="Alt text", modal=rendition, thumbnail=rendition)
+    engine = Engine(dirs=[TEMPLATES], libraries=LIBRARIES)
+    body = engine.from_string(
+        "{% for section in sections %}{% for block in section %}"
+        f'{{% include "cast/bootstrap5/{template_name}" %}}'
+        "{% endfor %}{% endfor %}"
+    )
+    context = {"sections": [[{"id": None}, {"id": None}], [{"id": None}]], "images": [image], "image_pks": "7"}
+    with patch("django.urls.reverse", return_value="/gallery/modal/"):
+        rendered = body.render(Context(context))
+        assert body.render(Context(context)) == rendered
+    page = BeautifulSoup(rendered, "html.parser")
+    modals = page.select(".modal")
+    assert len({modal["id"] for modal in modals}) == 3
+    for container, modal in zip(page.select(".cast-gallery-container"), modals):
+        links = container.select(":scope > a")
+        targets = {link.get(attr) for link in links for attr in ("data-bs-target", "data-hx-target")}
+        assert targets - {None} == {f"#{modal['id']}"}
+
+
 @pytest.mark.parametrize(
     "block",
     [None, {"id": None}, {"id": ""}, {"id": 7}, {"id": "a" * 65}, {"id": 'x" onclick="alert(1)'}, "INVALID"],
