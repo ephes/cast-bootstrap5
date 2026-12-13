@@ -184,18 +184,22 @@ def test_gallery_id_keeps_streamfield_block_ids(make_block):
     assert bootstrap5_gallery_id(Context(), make_block(block_id)) == block_id
 
 
-def test_thumbnail_partial_falls_back_to_block_id_for_older_overrides():
+@pytest.mark.parametrize("block", [{"id": "example"}, {"id": None}, MISSING], ids=["id", "none", "no-block"])
+@pytest.mark.parametrize("string_if_invalid", ["", "INVALID"])
+def test_thumbnail_partial_matches_older_overrides(block, string_if_invalid):
     # An overridden gallery.html that predates gallery_id still includes the shipped partial.
     rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
     image = SimpleNamespace(pk=7, default_alt_text="Alt text", modal=rendition, thumbnail=rendition)
-    engine = Engine(dirs=[TEMPLATES], libraries=LIBRARIES)
+    engine = Engine(dirs=[TEMPLATES], libraries=LIBRARIES, string_if_invalid=string_if_invalid)
     override = engine.from_string(
         '{% for entry in images %}{% include "cast/bootstrap5/gallery_thumbnail.html" with image=entry caption="" %}'
-        "{% endfor %}"
+        '{% endfor %}<div class="modal" id="imageGalleryModal-{{ block.id }}"></div>'
     )
-    soup = BeautifulSoup(override.render(Context({"images": [image], "block": {"id": "example"}})), "html.parser")
-    assert soup.a["data-bs-target"] == "#imageGalleryModal-example"
-    assert soup.img["id"] == "img-example-0"
+    context = {"images": [image]} if block is MISSING else {"images": [image], "block": block}
+    soup = BeautifulSoup(override.render(Context(context)), "html.parser")
+    modal_id = soup.select_one(".modal")["id"]
+    assert soup.a["data-bs-target"] == f"#{modal_id}"
+    assert soup.img["id"] == f"img-{modal_id.removeprefix('imageGalleryModal-')}-0"
 
 
 def render_gallery_modal():

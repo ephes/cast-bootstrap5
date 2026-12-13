@@ -43,3 +43,20 @@ def bootstrap5_gallery_id(context: Context, block: object) -> str:
     captions = [str(entry.get("caption") or "") for entry in entries if isinstance(entry, Mapping)]
     content = json.dumps([loop_positions(context), str(context.get("image_pks", "")), captions])
     return f"auto-{hashlib.sha256(content.encode()).hexdigest()[:16]}"
+
+
+@register.simple_tag(takes_context=True)
+def bootstrap5_thumbnail_gallery_id(context: Context) -> str:
+    """
+    Return the including gallery's ``gallery_id``, or ``block.id`` as before.
+
+    Overrides of ``gallery.html`` written before ``gallery_id`` existed render
+    their modal ids from ``{{ block.id }}`` (``None`` for blocks without an id),
+    so the thumbnails they include must render the same value.
+    """
+    if gallery_id := context.get("gallery_id"):
+        return str(gallery_id)
+    try:
+        return str(template.Variable("block.id").resolve(context))
+    except template.VariableDoesNotExist:
+        return context.template.engine.string_if_invalid if context.template else ""
