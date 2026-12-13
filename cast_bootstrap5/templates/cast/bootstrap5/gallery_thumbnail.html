@@ -1,4 +1,6 @@
 {% load i18n %}
+{% comment %}Overrides of gallery.html that predate gallery_id still pass block.{% endcomment %}
+{% firstof gallery_id block.id as gallery_id %}
 <a
   href="{{ image.modal.src.jpeg }}"
   {% if use_htmx %}

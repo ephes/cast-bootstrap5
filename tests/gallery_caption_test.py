@@ -23,6 +23,7 @@ LIBRARIES = {
 }
 # Signed tokens can contain characters that must be URL-encoded.
 GALLERY_TOKEN = "7,3:abc+/="
+MISSING = object()
 
 
 def render_gallery(template_name, *, captions=None, string_if_invalid="", block=None):
@@ -33,10 +34,11 @@ def render_gallery(template_name, *, captions=None, string_if_invalid="", block=
     images = [image if pk == 7 else other for pk in image_pks]
     context = {
         "images": images,
-        "block": {"id": "example"} if block is None else block,
         "image_pks": ",".join(map(str, image_pks)),
         "gallery_token": GALLERY_TOKEN,
     }
+    if block is not MISSING:
+        context["block"] = {"id": "example"} if block is None else block
     if captions is not None:
         context["gallery_entries"] = [
             {"image": current, "caption": caption} for current, caption in zip(images, captions)
@@ -93,10 +95,19 @@ def test_htmx_indices_select_matching_image_pks_including_duplicates():
 
 
 @pytest.mark.parametrize("template_name", ["gallery.html", "gallery_htmx.html"])
-@pytest.mark.parametrize("block", [{"id": None}, {"id": ""}, {}], ids=["none", "empty", "missing"])
-def test_galleries_without_block_id_get_distinct_ids(template_name, block):
+@pytest.mark.parametrize("block", [{"id": None}, {"id": ""}, {}, MISSING], ids=["none", "empty", "no-id", "no-block"])
+@pytest.mark.parametrize("string_if_invalid", ["", "INVALID"])
+def test_galleries_without_block_id_get_distinct_ids(template_name, block, string_if_invalid):
     # Blocks saved without an id rendered imageGalleryModal-None in every gallery on the page.
-    page = BeautifulSoup("".join(str(render_gallery(template_name, block=block)) for _ in range(3)), "html.parser")
+    galleries = [
+        str(
+            render_gallery(
+                template_name, captions=["", f"Gallery {index}"], block=block, string_if_invalid=string_if_invalid
+            )
+        )
+        for index in range(3)
+    ]
+    page = BeautifulSoup("".join(galleries), "html.parser")
     ids = [tag["id"] for tag in page.select("[id]")]
     assert len(ids) == len(set(ids))
     containers = page.select(".cast-gallery-container")
@@ -118,16 +129,49 @@ def test_galleries_without_block_id_get_distinct_ids(template_name, block):
             assert container.parent["id"] == f"gallery-{gallery_id}"
 
 
-@pytest.mark.parametrize("block_id", [None, "", 7, "a" * 65, 'x" onclick="alert(1)'])
-def test_gallery_id_replaces_ids_the_modal_view_would_reject(block_id):
-    first, second = bootstrap5_gallery_id(block_id), bootstrap5_gallery_id(block_id)
-    assert re.fullmatch(r"auto-[0-9a-f]{32}", first)
-    assert first != second
+@pytest.mark.parametrize("template_name", ["gallery.html", "gallery_htmx.html"])
+def test_gallery_without_block_id_keeps_its_id_between_renderings(template_name):
+    # Cached and freshly rendered pages must agree, so the fallback is not random.
+    first, second = (render_gallery(template_name, block={"id": None}).select_one(".modal")["id"] for _ in range(2))
+    assert first == second
 
 
-def test_gallery_id_keeps_streamfield_block_ids():
+@pytest.mark.parametrize(
+    "block",
+    [None, {"id": None}, {"id": ""}, {"id": 7}, {"id": "a" * 65}, {"id": 'x" onclick="alert(1)'}, "INVALID"],
+)
+def test_gallery_id_replaces_ids_the_modal_view_would_reject(block):
+    context = Context({"image_pks": "7,3", "gallery_entries": [{"caption": ""}, {"caption": "Second"}]})
+    gallery_id = bootstrap5_gallery_id(context, block)
+    assert re.fullmatch(r"auto-[0-9a-f]{16}", gallery_id)
+    assert bootstrap5_gallery_id(context, block) == gallery_id
+    assert bootstrap5_gallery_id(Context({"image_pks": "7,4"}), block) != gallery_id
+    assert (
+        bootstrap5_gallery_id(Context({"image_pks": "7,3", "gallery_entries": [{"caption": "Other"}]}), block)
+        != gallery_id
+    )
+
+
+@pytest.mark.parametrize(
+    "make_block", [lambda block_id: {"id": block_id}, lambda block_id: SimpleNamespace(id=block_id)]
+)
+def test_gallery_id_keeps_streamfield_block_ids(make_block):
     block_id = "0b8f6a3e-3f0e-4c55-9a59-0f7f4a8c2d11"
-    assert bootstrap5_gallery_id(block_id) == block_id
+    assert bootstrap5_gallery_id(Context(), make_block(block_id)) == block_id
+
+
+def test_thumbnail_partial_falls_back_to_block_id_for_older_overrides():
+    # An overridden gallery.html that predates gallery_id still includes the shipped partial.
+    rendition = {"src": {"jpeg": "/full.jpg"}, "srcset": {}, "width": 200, "height": 100}
+    image = SimpleNamespace(pk=7, default_alt_text="Alt text", modal=rendition, thumbnail=rendition)
+    engine = Engine(dirs=[TEMPLATES], libraries=LIBRARIES)
+    override = engine.from_string(
+        '{% for entry in images %}{% include "cast/bootstrap5/gallery_thumbnail.html" with image=entry caption="" %}'
+        "{% endfor %}"
+    )
+    soup = BeautifulSoup(override.render(Context({"images": [image], "block": {"id": "example"}})), "html.parser")
+    assert soup.a["data-bs-target"] == "#imageGalleryModal-example"
+    assert soup.img["id"] == "img-example-0"
 
 
 def render_gallery_modal():

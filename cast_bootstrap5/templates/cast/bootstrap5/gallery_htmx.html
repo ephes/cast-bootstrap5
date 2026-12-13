@@ -1,5 +1,5 @@
 {% load i18n cast_bootstrap5_gallery %}
-{% bootstrap5_gallery_id block.id as gallery_id %}
+{% bootstrap5_gallery_id block as gallery_id %}
 <div class="cast-gallery-container">
   {% for entry in gallery_entries|default:images %}
     {% if gallery_entries %}

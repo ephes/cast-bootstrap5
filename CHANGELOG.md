@@ -8,9 +8,11 @@
   in the second or later gallery fell through to the JPEG. `gallery.html` and
   `gallery_htmx.html` now take their DOM ids from the new
   `bootstrap5_gallery_id` tag (`cast_bootstrap5_gallery`), which keeps the
-  block id and generates a unique one when it is missing or not a valid
-  gallery modal id. The gallery script also picks its own modal when several
-  elements match a thumbnail's `data-bs-target`.
+  block id and otherwise derives a stable `auto-…` id from the gallery's
+  images and captions. `gallery_thumbnail.html` falls back to `block.id` for
+  overridden gallery templates that do not set `gallery_id`. The gallery
+  script also picks its own modal when several elements match a thumbnail's
+  `data-bs-target`.
 
 - Complete the German theme catalog, including post sharing, the Mastodon
   prompt, search and filter announcements, and Podlove playback and retry

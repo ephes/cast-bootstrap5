@@ -158,11 +158,15 @@ passes their translated texts as `data-label-previous`, `data-label-next`,
 
 Each gallery derives its DOM ids (`gallery-…`, `imageGalleryModal-…`,
 `img-…-N`, `caption-…-N`) and the HTMX `block_id` from the StreamField block
-id via `{% bootstrap5_gallery_id block.id as gallery_id %}` from
+id via `{% bootstrap5_gallery_id block as gallery_id %}` from
 `cast_bootstrap5_gallery`. Blocks stored without an id, or with one that
-django-cast's modal endpoint would reject, get a unique `auto-…` id per
-rendering, so several such galleries on one page still open their own modal.
-Templates that include `gallery_thumbnail.html` must set `gallery_id`.
+django-cast's modal endpoint would reject, get an `auto-…` id derived from the
+gallery's `image_pks` and captions. It is the same on every rendering, so
+cached and fresh pages agree, and several such galleries on one page still open
+their own modal (two galleries with identical images and captions share it; the
+script then still resolves each gallery's own modal, the HTMX layout does not).
+`gallery_thumbnail.html` uses `gallery_id` and falls back to `block.id` for
+overridden gallery templates that do not set it.
 
 ## Page transitions
 
