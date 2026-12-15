@@ -622,7 +622,8 @@ their django-cast source at `branch = "develop"`.
 
 CI (`.github/workflows/ci.yml`) runs `just js-audit` immediately after the locked
 install, then `just js-typecheck`, `just js-test`, `just check-assets`,
-`just js-browser-test`, the pytest suite and `just check-messages` on every push and pull request.
+`just js-browser-test`, the pytest suite and `just check-messages` when started
+manually (`workflow_dispatch`; it does not run on push or pull request).
 
 The audit includes build/test dependencies, even packages that never ship in the
 browser bundle. Registry or scanner failures also fail the job; no lockfile is
