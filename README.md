@@ -838,6 +838,11 @@ focus stays in place. Later changes to the value are preserved.
 
 ## Post content enhancements
 
+Post detail pages and list cards wrap long words and links when they exceed
+the available line width. This also covers titles and comments. Rich text
+iframes shrink to fit the paragraph block, keeping their configured height.
+Preformatted code still scrolls inside its own block.
+
 Consecutive plain blockquotes merge into one quote with lines in their original
 order. Only blockquotes without semantic attributes, separated by ASCII HTML whitespace,
 are eligible. Partially enhanced quotes retain existing line wrappers and wrap

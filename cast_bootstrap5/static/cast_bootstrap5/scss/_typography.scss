@@ -351,6 +351,12 @@ hr {
 // -----------------------------------------------------------------------------
 // Content Width for Readability
 // -----------------------------------------------------------------------------
+// Allow long titles, links and comments to break only when they cannot fit.
+.post-content,
+.post-card {
+  overflow-wrap: anywhere;
+}
+
 // Optimal reading width: 65-75 characters
 .cast-reading,
 .content-body,

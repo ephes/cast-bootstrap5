@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep long titles, links, comments and fixed-width rich text iframes within
+  the post or list card on narrow screens.
+
 - Open the right modal for galleries whose StreamField block has no id (for
   example blocks written by django-cast's editor API before it assigned ids).
   Such blocks rendered `imageGalleryModal-None` in every gallery, so a click
