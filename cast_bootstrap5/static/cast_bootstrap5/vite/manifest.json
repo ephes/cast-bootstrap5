@@ -12,7 +12,7 @@
     "name": "ordering-options"
   },
   "src/audio/podlove-player.ts": {
-    "file": "podlovePlayer-C4PKw4Th.js",
+    "file": "podlovePlayer-D7Q4fwMi.js",
     "name": "podlovePlayer",
     "src": "src/audio/podlove-player.ts",
     "isEntry": true
@@ -36,7 +36,7 @@
     ]
   },
   "src/gallery/image-gallery-bs5.ts": {
-    "file": "main-CQcO8oeK.js",
+    "file": "main-C2-NEwXu.js",
     "name": "main",
     "src": "src/gallery/image-gallery-bs5.ts",
     "isEntry": true,

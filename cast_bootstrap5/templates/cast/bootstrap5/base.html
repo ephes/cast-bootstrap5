@@ -60,6 +60,12 @@
     <a href="#main-content" class="visually-hidden-focusable skip-link">{% trans "Skip to content" %}</a>
     {% block bodystart %}{% endblock bodystart %}
     {% block navigation %}
+      {# A site without a URL named "home" links to the root page of the Wagtail site. #}
+      {% url 'home' as home_url %}
+      {% if not home_url %}
+        {% wagtail_site as home_site %}
+        {% pageurl home_site.root_page fallback="/" as home_url %}
+      {% endif %}
       {% with nav_layout=request.GET.nav_layout|default:"right" %}
         {% if request.GET.nav_preview or request.GET.nav_layout %}
           <div class="cast-nav-layout-preview" role="group" aria-label="{% translate 'Navbar layout preview' as nav_layout_label %}{{ nav_layout_label|force_escape }}">
@@ -78,7 +84,7 @@
               {% if nav_layout == 'right' %}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                   <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">{% translate "Home" %}</a>
+                    <a class="nav-link" href="{{ home_url }}">{% translate "Home" %}</a>
                   </li>
                   {% for link, text in root_nav_links %}
                     <li class="nav-item">
@@ -94,7 +100,7 @@
               {% elif nav_layout == 'corner' %}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                   <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">{% translate "Home" %}</a>
+                    <a class="nav-link" href="{{ home_url }}">{% translate "Home" %}</a>
                   </li>
                   {% for link, text in root_nav_links %}
                     <li class="nav-item">
@@ -109,7 +115,7 @@
               {% else %}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                   <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">{% translate "Home" %}</a>
+                    <a class="nav-link" href="{{ home_url }}">{% translate "Home" %}</a>
                   </li>
                   {% for link, text in root_nav_links %}
                     <li class="nav-item">

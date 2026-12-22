@@ -391,8 +391,7 @@ class PodlovePlayerElement extends HTMLElement {
     queueMicrotask(() => {
       if (!this.isConnected || sourceVersion !== this.sourceUpdateVersion) return;
       const restart = this.restartAfterSourceUpdate;
-      this.retirePlayer();
-      this.connectPlayer();
+      this.resetPlayer();
       if (restart) {
         if (this.isFacadeMode()) this.handleFacadeLoad();
         else this.initializePlayer();
@@ -429,6 +428,12 @@ class PodlovePlayerElement extends HTMLElement {
   disconnectedCallback() {
     this.connectionStarted = false;
     this.retirePlayer();
+  }
+
+  // Back to the state before loading, ready to be loaded again.
+  resetPlayer() {
+    this.retirePlayer();
+    this.connectPlayer();
   }
 
   private retirePlayer() {
@@ -1259,4 +1264,12 @@ if (document.body) {
 
 if (typeof document !== "undefined") {
   document.addEventListener("htmx:beforeSend", remaskVisiblePagingIframes, true);
+  // For Back, htmx stores the markup of its history element. A loaded player in
+  // it would come back as a dead copy next to the player loaded after it.
+  document.addEventListener("htmx:beforeHistorySave", (event) => {
+    const historyElement = (event as CustomEvent<{ historyElt?: Element }>).detail?.historyElt;
+    historyElement?.querySelectorAll("podlove-player").forEach((player) => {
+      if (player instanceof PodlovePlayerElement) player.resetPlayer();
+    });
+  });
 }

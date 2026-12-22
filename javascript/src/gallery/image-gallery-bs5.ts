@@ -373,6 +373,12 @@ export default class ImageGalleryBs5 extends HTMLElement {
         this.currentImage = null;
     }
 
+    // Put the modal back into the gallery it was opened from.
+    returnModal(): void {
+        this.openingTrigger = null;
+        this.cleanupModal();
+    }
+
     // Server-rendered (translated) labels come from data-label-* attributes on
     // the element; markup without them keeps the English defaults.
     private label(key: string, fallback: string): string {
@@ -521,15 +527,23 @@ export default class ImageGalleryBs5 extends HTMLElement {
     }
 
     disconnectedCallback() {
-        this.openingTrigger = null;
         // Remove event listeners from thumbnail links
         let thumbnailLinks = this.querySelectorAll(".cast-gallery-container > a");
         thumbnailLinks.forEach((link) => {
             link.removeEventListener("click", this.boundThumbnailClick);
         });
-        this.cleanupModal();
+        this.returnModal();
     }
 }
 
 // Define the new web component
 ImageGalleryBs5.register("image-gallery-bs5");
+
+// For Back, htmx stores only the markup of its history element. An opened modal
+// lives at the end of the body, so the stored gallery would have none.
+document.addEventListener("htmx:beforeHistorySave", (event) => {
+    const historyElement = (event as CustomEvent<{ historyElt?: Element }>).detail?.historyElt;
+    historyElement?.querySelectorAll("image-gallery-bs5").forEach((gallery) => {
+        if (gallery instanceof ImageGalleryBs5) gallery.returnModal();
+    });
+});

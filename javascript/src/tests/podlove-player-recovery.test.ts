@@ -215,4 +215,31 @@ describe('player recovery', () => {
     expect(element.querySelectorAll('.podlove-player-host')).toHaveLength(1);
     expect(element.querySelector('button')).toBeNull();
   });
+  it('stores the placeholder instead of a loaded player when htmx saves the page for Back', () => {
+    globalThis.podlovePlayer = vi.fn((host: HTMLElement | string) => {
+      (host as HTMLElement).append(document.createElement('iframe'));
+    });
+    const outside = setup(true);
+    const history = document.createElement('div');
+    document.body.append(history);
+    const element = setup(true);
+    const facade = element.innerHTML;
+    history.append(element);
+    click(outside);
+    click(element);
+    expect(element.querySelector('iframe')).not.toBeNull();
+
+    document.body.dispatchEvent(new CustomEvent('htmx:beforeHistorySave', { bubbles: true, detail: { historyElt: history } }));
+    const restored = document.createElement('template');
+    restored.innerHTML = history.innerHTML;
+    const saved = restored.content.querySelector('podlove-player')!;
+    expect(saved.querySelector('iframe, .podlove-player-host')).toBeNull();
+    expect(saved.querySelectorAll('.podlove-player-container.podlove-facade')).toHaveLength(1);
+    expect(saved.querySelector('.podlove-facade-play')?.outerHTML)
+      .toBe(new DOMParser().parseFromString(facade, 'text/html').querySelector('button')!.outerHTML);
+    // A player outside the stored part of the page keeps playing.
+    expect(outside.querySelector('iframe')).not.toBeNull();
+    click(element);
+    expect(element.querySelectorAll('iframe')).toHaveLength(1);
+  });
 });

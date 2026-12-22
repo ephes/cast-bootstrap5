@@ -608,3 +608,24 @@ test.each(['search-first', 'bootstrap-first', 'detach', 'veto'])("search and rea
     else { Modal.getInstance(modal).hide(); vi.advanceTimersByTime(30); }
     expect(document.body.style.overflow).toBe('scroll');
 });
+
+test("an opened modal is stored inside its gallery when htmx saves the page for Back", () => {
+    const history = document.createElement("div");
+    document.body.appendChild(history);
+    const gallery = fixture();
+    history.appendChild(gallery);
+    const modal = open(gallery);
+    expect(modal.parentElement).toBe(document.body);
+
+    document.body.dispatchEvent(new CustomEvent("htmx:beforeHistorySave", { bubbles: true, detail: { historyElt: history } }));
+    expect(document.querySelectorAll("#regression-modal")).toHaveLength(1);
+    expect(gallery.querySelector("#regression-modal")).not.toBeNull();
+
+    // htmx puts the stored markup back on Back; its thumbnails must open the gallery.
+    history.innerHTML = history.innerHTML;
+    const restored = history.querySelector<ImageGalleryBs5>("image-gallery-bs5")!;
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    restored.querySelector("a")!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(restored.currentModal?.id).toBe("regression-modal");
+});

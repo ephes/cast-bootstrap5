@@ -7,6 +7,8 @@
 
 {% block body_class %}template-bloglistpage{% endblock %}
 
+{% block title %}{{ page.seo_title|default:page.title }}{% endblock title %}
+
 {% block meta %}
   {{ block.super }}
   {% if blog.noindex %}

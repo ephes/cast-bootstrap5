@@ -72,7 +72,7 @@ def test_post_delegates_social_metadata_to_django_cast():
 def test_audio_episode_reuses_shared_metadata_with_player_contract():
     template = (TEMPLATE_DIR / "episode.html").read_text()
 
-    assert "{% if episode.podcast_audio and social_cover_image_url %}" in template
+    assert "{% if podcast_audio_url and social_cover_image_url %}" in template
     assert 'twitter_card="player" structured_data_type="PodcastEpisode"' in template
     assert '<meta name="twitter:player" content="{{ player_url }}">' in template
     assert '<meta name="twitter:player:stream" content="{{ podcast_audio_url }}">' in template
@@ -80,7 +80,7 @@ def test_audio_episode_reuses_shared_metadata_with_player_contract():
     assert "{% elif episode.podcast_audio %}" in template
 
 
-def render_episode_social_block(*, has_audio, cover_url):
+def render_episode_social_block(*, has_audio, cover_url, stream=None):
     source = (TEMPLATE_DIR / "episode.html").read_text()
     start = source.index("{% block social_meta %}")
     end = source.index("{% endblock social_meta %}") + len("{% endblock social_meta %}")
@@ -114,7 +114,7 @@ def render_episode_social_block(*, has_audio, cover_url):
                 visible_date=timestamp,
             ),
             "player_url": "https://example.com/player/",
-            "podcast_audio_url": "https://example.com/audio.m4a",
+            **({"podcast_audio_url": "https://example.com/audio.m4a"} if stream is None else stream),
             "social_cover_image_height": 630,
             "social_cover_image_url": cover_url,
             "social_cover_image_width": 1200,
@@ -140,6 +140,30 @@ def test_rendered_audio_episode_selects_player_only_with_cover():
     assert json.loads(match.group(1))["@type"] == "PodcastEpisode"
 
 
+@pytest.mark.parametrize(
+    ("stream", "expected"),
+    [
+        ({"podcast_audio_url": "/only.mp3", "podcast_audio_mime_type": "audio/mpeg"}, "audio/mpeg"),
+        ({"podcast_audio_url": "/episode.m4a", "podcast_audio_mime_type": "audio/mp4"}, "audio/mp4"),
+        # django-cast 0.2.70 and older name only an M4A stream and no type.
+        ({"podcast_audio_url": "/episode.m4a"}, "audio/mp4"),
+    ],
+)
+def test_player_card_names_the_type_of_its_stream(stream, expected):
+    rendered = render_episode_social_block(has_audio=True, cover_url="/cover.jpg", stream=stream)
+
+    assert f'<meta name="twitter:player:stream" content="{stream["podcast_audio_url"]}">' in rendered
+    assert f'<meta name="twitter:player:stream:content_type" content="{expected}">' in rendered
+
+
+@pytest.mark.parametrize("cover_url", ["", "/cover.jpg"])
+def test_link_preview_without_a_stream_has_no_audio_tags(cover_url):
+    rendered = render_episode_social_block(has_audio=True, cover_url=cover_url, stream={})
+
+    assert "twitter:player" not in rendered
+    assert "og:audio" not in rendered
+
+
 def test_rendered_episode_without_audio_uses_parent_metadata():
     rendered = render_episode_social_block(has_audio=False, cover_url="")
 
@@ -161,6 +185,50 @@ def test_styleguide_color_mode_toggle_is_driven_by_the_shared_theme_switcher():
         assert f'data-cast-theme-value="mode:{mode}" data-cast-theme-mode="{mode}"' in template
     assert "{{ block.super }}" in template[template.index("{% block javascript %}") :]
     assert "src/theme/theme-switcher.ts" in (TEMPLATE_DIR / "base.html").read_text()
+
+
+@pytest.mark.parametrize(
+    ("home_route", "site", "expected"),
+    [
+        ("/start/", SimpleNamespace(root_page="/en/"), "/start/"),
+        (None, SimpleNamespace(root_page="/en/"), "/en/"),
+        (None, None, "/"),
+    ],
+)
+def test_home_link_falls_back_to_the_site_root_page(monkeypatch, home_route, site, expected):
+    from django.template import Library
+    from django.urls import NoReverseMatch
+
+    def reverse(name, *args, **kwargs):
+        if name == "home" and home_route:
+            return home_route
+        raise NoReverseMatch(name)
+
+    monkeypatch.setattr("django.urls.reverse", reverse)
+    # Stand in for wagtailcore_tags, which needs the full app setup.
+    wagtail = Library()
+    wagtail.simple_tag(lambda: site, name="wagtail_site")
+    wagtail.simple_tag(lambda page, fallback=None: page or fallback, name="pageurl")
+    engine = Engine(libraries={"i18n": "django.templatetags.i18n"})
+    engine.template_libraries["wagtailcore_tags"] = wagtail
+    source = (TEMPLATE_DIR / "base.html").read_text()
+    assert source.count("{% url 'home'") == 1
+    start = source.index("{% url 'home' as home_url %}")
+    end = source.index("{% with nav_layout=")
+    link = re.search(r'<a class="nav-link" href="[^"]*home[^"]*">.*?</a>', source).group()
+    html = engine.from_string("{% load i18n wagtailcore_tags %}" + source[start:end] + link).render(Context())
+
+    assert BeautifulSoup(html, "html.parser").a["href"] == expected
+
+
+@pytest.mark.parametrize(("seo_title", "expected"), [("", "Synthetic blog"), ("Search title", "Search title")])
+def test_blog_index_has_a_title(seo_title, expected):
+    source = (TEMPLATE_DIR / "blog_list_of_posts.html").read_text()
+    title = re.search(r"{% block title %}.*?{% endblock title %}", source)
+
+    assert title is not None
+    page = SimpleNamespace(title="Synthetic blog", seo_title=seo_title)
+    assert Engine().from_string(title.group()).render(Context({"page": page})) == expected
 
 
 def render_base_html_tag():

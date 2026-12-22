@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Open the gallery again after paging and Back. The opened modal lives at the
+  end of the body, so the list htmx stored for Back had a gallery without its
+  modal, and a click left the page for the JPEG. The modal now returns to its
+  gallery before htmx stores the page.
+
+- Show a Podlove player that was loaded in the list only once after paging and
+  Back. The stored list contained the loaded player, which came back as an empty
+  box above the new one; htmx now stores the placeholder with its play button.
+
+- Name the media type of the stream in the Twitter player card
+  (`podcast_audio_mime_type`, django-cast 0.2.71+) instead of always
+  `audio/mp4`, and leave out the player card and `og:audio` of an episode
+  without a stream.
+
+- Render pages on sites without a URL named `home`: the Home link then points to
+  the root page of the Wagtail site. Before, every page failed with a server
+  error.
+
+- Give the blog index a title (the page's SEO title or title).
+
 - Keep long titles, links, comments and fixed-width rich text iframes within
   the post or list card on narrow screens.
 
