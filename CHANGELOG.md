@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Back shows the right page after switching here from cast-vue or cast-react.
+  Entries those themes had made only changed the address, and the page of the
+  switch stayed on screen. The page is now loaded for them.
+
 - Open the gallery again after paging and Back. The opened modal lives at the
   end of the body, so the list htmx stored for Back had a gallery without its
   modal, and a click left the page for the JPEG. The modal now returns to its

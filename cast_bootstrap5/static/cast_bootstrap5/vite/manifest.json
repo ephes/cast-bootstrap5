@@ -72,6 +72,12 @@
     "src": "src/theme/scroll-top.ts",
     "isEntry": true
   },
+  "src/theme/spa-history.ts": {
+    "file": "spaHistory-BAfUwvp_.js",
+    "name": "spaHistory",
+    "src": "src/theme/spa-history.ts",
+    "isEntry": true
+  },
   "src/theme/theme-switcher.ts": {
     "file": "themeSwitcher-CveZL8fb.js",
     "name": "themeSwitcher",

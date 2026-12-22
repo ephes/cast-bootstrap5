@@ -68,3 +68,103 @@ test('a player loaded before paging comes back once after Back', async ({ page }
   await expect(player.locator('iframe')).toHaveCount(1);
   await expect(player.locator('.podlove-player-host')).toHaveCount(1);
 });
+
+// cast-vue and cast-react switch the theme by reloading the page they show. Their
+// older history entries stay in the session of the page that comes back.
+for (const [theme, entry] of [['cast-vue', { position: 0 }], ['cast-react', { key: 'entry-1' }]] as const) {
+  test(`Back to an entry of ${theme} after switching the theme shows its page`, async ({ page }) => {
+    let spa = true;
+    for (const name of ['list', 'post']) {
+      await page.route(`**/theme-switch/${name}`, route => route.fulfill({
+        contentType: 'text/html',
+        body: spa ? '<h1>App</h1>' : `<h1>${name}</h1><a href="#part">Part</a><p id="part">Part</p>
+          <script type="module" src="/src/theme/spa-history.ts"></script>`,
+      }));
+    }
+    const heading = page.locator('h1');
+    await page.goto('/theme-switch/list');
+    await page.evaluate(state => {
+      history.replaceState(state, '');
+      history.pushState({ ...state }, '', '/theme-switch/post');
+    }, entry);
+    spa = false;
+    await page.reload();
+    await expect(heading).toHaveText('post');
+
+    // A jump link on the page and Back stay without a reload.
+    await page.evaluate(() => { (window as any).sameDocument = true; });
+    await page.getByRole('link', { name: 'Part' }).click();
+    await page.goBack();
+    expect(page.url()).toMatch(/\/theme-switch\/post$/);
+    expect(await page.evaluate(() => (window as any).sameDocument)).toBe(true);
+
+    await page.goBack();
+    await expect(heading).toHaveText('list');
+    expect(page.url()).toMatch(/\/theme-switch\/list$/);
+    await page.goForward();
+    await expect(heading).toHaveText('post');
+  });
+}
+
+// The entry before the list is a post, or the same list with other filters.
+for (const [before, earlier, title] of [['a post', '/theme-switch/post', 'Post'], ['the unfiltered list', '/theme-switch/list', 'Archive']] as const) {
+  test(`Forward from ${before} to a list paged after such a switch shows that list in full`, async ({ page }) => {
+    let spa = true;
+    await page.route(url => /^\/theme-switch\/(list|post)$/.test(url.pathname), route => {
+      const url = new URL(route.request().url());
+      const search = url.searchParams.get('search') ?? '';
+      const listing = `<p id="shown">Page ${url.searchParams.get('page') ?? 1} of "${search}"</p>
+        <a id="next" href="?page=2&search=${search}" hx-get="?page=2&search=${search}" hx-target="#paging-area" hx-push-url="true">2</a>`;
+      const body = url.pathname.endsWith('/list')
+        ? `<h1>Archive</h1><p id="filter">${search || 'none'}</p><div id="paging-area" hx-history-elt>${listing}</div>`
+        : '<h1>Post</h1><p id="filter">none</p>';
+      return route.fulfill({
+        contentType: 'text/html',
+        body: spa ? '<h1>App</h1>' : route.request().headers()['hx-request'] ? listing
+          : `${body}<script type="module" src="/src/theme/spa-history.ts"></script><script defer src="/test-htmx.js"></script>`,
+      });
+    });
+    await page.route('**/test-htmx.js', route => route.fulfill({ contentType: 'text/javascript', path: js('htmx.min.js') }));
+    const expectList = async (number: number) => {
+      await expect(page.locator('#shown')).toHaveText(`Page ${number} of "x"`);
+      await expect(page.locator('#filter')).toHaveText('x');
+      await expect(page.locator('h1')).toHaveText('Archive');
+    };
+
+    await page.goto(earlier);
+    await page.evaluate(() => {
+      history.replaceState({ position: 0 }, '');
+      history.pushState({ position: 1 }, '', '/theme-switch/list?search=x');
+    });
+    spa = false;
+    await page.reload();
+    await expectList(1);
+    await page.locator('#next').click();
+    await expectList(2);
+    await page.goBack();
+    await expectList(1);
+    await page.goBack();
+    await expect(page.locator('h1')).toHaveText(title);
+    await expect(page.locator('#filter')).toHaveText('none');
+
+    await page.goForward();
+    await expectList(1);
+    await page.goForward();
+    await expectList(2);
+  });
+}
+
+test('Back to an entry of another script is left to that script', async ({ page }) => {
+  await page.route('**/theme-switch/*', route => route.fulfill({
+    contentType: 'text/html', body: '<h1>Page</h1><script type="module" src="/src/theme/spa-history.ts"></script>',
+  }));
+  await page.goto('/theme-switch/one');
+  await page.evaluate(() => {
+    (window as any).sameDocument = true;
+    history.replaceState({ castNav: true }, '');
+    history.pushState({ castNav: true }, '', '/theme-switch/two');
+  });
+  await page.goBack();
+  expect(page.url()).toMatch(/\/theme-switch\/one$/);
+  expect(await page.evaluate(() => (window as any).sameDocument)).toBe(true);
+});
