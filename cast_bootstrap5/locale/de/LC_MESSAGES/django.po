@@ -376,6 +376,10 @@ msgid "Share by email"
 msgstr "Per E-Mail teilen"
 
 #: templates/cast/bootstrap5/post.html
+msgid "Link copied"
+msgstr "Link kopiert"
+
+#: templates/cast/bootstrap5/post.html
 msgid "Copy link"
 msgstr "Link kopieren"
 
@@ -386,10 +390,6 @@ msgstr "Teilen"
 #: templates/cast/bootstrap5/post.html
 msgid "Return to blog"
 msgstr "Zurück zum Blog"
-
-#: templates/cast/bootstrap5/post.html
-msgid "Link copied"
-msgstr "Link kopiert"
 
 #: templates/cast/bootstrap5/post_body.html
 msgid "(click here to comment)"

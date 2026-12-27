@@ -3,7 +3,9 @@ import json
 import re
 import sys
 import tomllib
+from base64 import b64encode
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,6 +15,8 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.template import Context, Engine
 from django.utils.safestring import mark_safe
+
+from cast_bootstrap5.csp import COLOR_MODE_SCRIPT_HASH
 
 if not settings.configured:
     settings.configure(USE_I18N=False, USE_TZ=True)
@@ -250,18 +254,22 @@ def test_base_html_lang_falls_back_to_language_code_without_i18n():
     assert render_base_html_tag() == f'<html lang="{settings.LANGUAGE_CODE}">'
 
 
-def test_inline_script_translation_is_javascript_escaped():
-    template = (TEMPLATE_DIR / "post.html").read_text()
+def test_color_mode_is_the_only_inline_script_and_matches_the_published_hash():
+    engine = Engine(dirs=[ROOT / "cast_bootstrap5" / "templates"])
+    inline = {}
+    for path in TEMPLATE_DIR.rglob("*.html"):
+        for script in re.findall(
+            r"<script\b(?![^>]*\b(?:src=|application/))[^>]*>.*?</script>", path.read_text(), re.S
+        ):
+            inline[path.name] = script
+    assert list(inline) == ["base.html"]
 
-    # A translation inside a JavaScript string literal needs escapejs, not only
-    # HTML autoescaping (quotes, backslashes, newlines, U+2028).
-    assert '{% trans "Link copied" as cast_link_copied %}{{ cast_link_copied|escapejs }}' in template
-    assert "'{% trans \"Link copied\" %}'" not in template
-    engine = Engine(libraries={"i18n": "django.templatetags.i18n"})
-    rendered = engine.from_string("'{% load i18n %}{% trans \"It's\" as label %}{{ label|escapejs }}'").render(
-        Context()
-    )
-    assert rendered == "'It\\u0027s'"
+    # `{% include "./…" %}` needs the name of the including template.
+    source = inline["base.html"].replace('"./', '"cast/bootstrap5/')
+    script = re.search(r">(.*)</script>", engine.from_string(source).render(Context()), re.S).group(1)
+    assert "localStorage.getItem('cast-theme')" in script
+    digest = b64encode(sha256(script.encode()).digest()).decode()
+    assert COLOR_MODE_SCRIPT_HASH == f"'sha256-{digest}'"
 
 
 LOCALE_DIR = ROOT / "cast_bootstrap5" / "locale"
@@ -380,10 +388,14 @@ def test_german_post_sharing_and_byline(german):
     html = engine.from_string("{% load i18n %}" + sharing).render(context)
     soup = BeautifulSoup(html, "html.parser")
     assert soup.nav["aria-label"] == "Diesen Beitrag teilen"
+    # share-links.ts handles only links inside this element.
+    assert soup.nav.has_attr("data-cast-share")
     assert soup.select_one("[data-cast-share-fediverse]")["data-label-instance"].startswith(
         "Mastodon-Instanz eingeben"
     )
-    assert soup.select_one("[data-cast-copy-link]")["aria-label"] == "Link kopieren"
+    copy_link = soup.select_one("[data-cast-copy-link]")
+    assert copy_link["aria-label"] == "Link kopieren"
+    assert copy_link["data-label-copied"] == "Link kopiert"
     assert soup.select_one(".return-to-blog").get_text(strip=True) == "Zurück zum Blog"
 
     source = (TEMPLATE_DIR / "post_body.html").read_text()
@@ -660,7 +672,7 @@ def test_theme_inline_scripts_render_the_request_nonce(nonce_kind):
                 assert script.get("nonce") == str(nonce), path
                 assert script["nonce"], path
             inline_templates.add(path.name)
-    assert {"base.html", "post.html"} <= inline_templates
+    assert inline_templates == {"base.html"}
 
 
 @pytest.mark.parametrize(

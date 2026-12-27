@@ -1,3 +1,4 @@
+import "@/content/share-links";
 import { getConnectedSwapRoot } from "@/utils/htmx-swap-root";
 
 const LINE_CLASS = "cast-blockquote-line";

@@ -114,12 +114,38 @@ two consecutive timeouts suspend suggestions until the modal is reopened.
 With an older django-cast version the endpoint URL is absent and the modal
 keeps its submit-only search behavior.
 
-## Page metadata
+## Content Security Policy
 
-Supply the request’s `csp_nonce` in the template context (on Django 6.0+ the
-built-in `csp` context processor does this; its lazy nonce is generated on use;
-older Django versions need their own CSP integration) to authorize the
-inline color-mode and post-sharing scripts under a nonce-based CSP.
+The theme has one inline script: `base.html` sets the color mode before the
+first paint. Allow it by its hash, which also works for cached pages (here with
+the settings of Django 6.0+):
+
+```python
+from cast_bootstrap5.csp import COLOR_MODE_SCRIPT_HASH
+from django.utils.csp import CSP
+
+SECURE_CSP = {"script-src": [CSP.SELF, COLOR_MODE_SCRIPT_HASH]}
+```
+
+The hash is computed from the installed script, so it follows theme updates.
+Alternatively, supply the request’s `csp_nonce` in the template context (on
+Django 6.0+ the built-in `csp` context processor does this; its lazy nonce is
+generated on use; older Django versions need their own CSP integration).
+
+The share links of a post are handled by the `post-content-enhancements`
+bundle, inside an element with `data-cast-share`:
+
+| Link | Attributes |
+|---|---|
+| `data-cast-share-fediverse` | `data-share-url`, `data-share-title`, `data-label-instance` (question for the Mastodon instance) |
+| `data-cast-copy-link` | `data-url`, `data-label-copied` (announced in the live region `#cast-copy-status`) |
+| `data-cast-web-share` | `data-url`, `data-title` |
+
+A site’s own `post.html` copied from an earlier version keeps working with its
+inline script. To drop that script, take over `data-cast-share` and the
+attributes above.
+
+## Page metadata
 
 When the installed django-cast exposes a plain-text post teaser, the theme
 uses that value first, matching the social preview. django-cast builds the

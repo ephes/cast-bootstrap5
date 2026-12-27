@@ -74,3 +74,7 @@ def test_newsletter_email_field_outline_contrast(tokens):
 
     for background in ("--cast-bg", "--cast-surface"):
         assert contrast(color, tokens[background]) >= 3, (color, background)
+
+
+def test_links_in_the_newsletter_note_are_underlined():
+    assert declarations(".cast-newsletter-note a")["text-decoration"] == "underline"

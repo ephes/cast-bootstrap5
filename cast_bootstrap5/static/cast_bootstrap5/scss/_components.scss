@@ -389,6 +389,11 @@ video {
 .cast-newsletter-note {
   font-size: var(--cast-font-size-sm);
   color: var(--cast-text-muted);
+
+  // Links in running text need more than color.
+  a {
+    text-decoration: underline;
+  }
 }
 
 .cast-newsletter-error {

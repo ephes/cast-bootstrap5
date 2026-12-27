@@ -27,21 +27,8 @@
       {% endwith %}
     {% endblock meta %}
     {# Flash prevention: Set theme before CSS loads to prevent FOUC #}
-    <script{% if csp_nonce is not None and csp_nonce != "" %} nonce="{{ csp_nonce }}"{% endif %}>
-      (function() {
-        var stored;
-        try { stored = localStorage.getItem('cast-theme'); } catch (e) { stored = null; }
-        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var theme;
-        if (stored === 'dark' || stored === 'light') {
-          theme = stored;
-        } else {
-          // 'auto' or no preference: use system preference
-          theme = prefersDark ? 'dark' : 'light';
-        }
-        document.documentElement.setAttribute('data-bs-theme', theme);
-      })();
-    </script>
+    {# The body comes from a file of its own: cast_bootstrap5.csp publishes its hash. #}
+    <script{% if csp_nonce is not None and csp_nonce != "" %} nonce="{{ csp_nonce }}"{% endif %}>{% include "./_color_mode.js" %}</script>
     {% block css %}
       <link rel="stylesheet" href="{% static 'cast_bootstrap5/css/bootstrap5/bootstrap.min.css' %}">
       <link href="{% static 'cast_bootstrap5/css/bootstrap5/cast.css' %}" rel="stylesheet">

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Publish the hash of the inline color-mode script as
+  `cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH`, computed from the shipped
+  script, so a Content-Security-Policy can allow it without a nonce.
+
+- Move the share links of a post from an inline script into the
+  `post-content-enhancements` bundle. The text after copying comes from
+  `data-label-copied`. A site's own `post.html` keeps working with its copy of
+  the inline script; with `data-cast-share` around the links it can drop it
+  (see the README).
+
+- Underline links in the small print of the newsletter form. They differed from
+  the text only by color.
+
 - Back shows the right page after switching here from cast-vue or cast-react.
   Entries those themes had made only changed the address, and the page of the
   switch stayed on screen. The page is now loaded for them.
@@ -45,7 +58,7 @@
   prompt, search and filter announcements, and Podlove playback and retry
   controls. Omit the author and separating comma on posts without an owner.
 
-- Support CSP nonces for the inline color-mode and sharing scripts, use the
+- Support CSP nonces for the inline color-mode script, use the
   post teaser for search descriptions when django-cast supplies it, and include
   feed links when its autodiscovery tag is available. Translate the Home link in all navbar layouts and give
   decorative gallery placeholders empty alternative text.
