@@ -55,7 +55,7 @@
             {% if "date_facets" in filterset.form.fields %}
               <details class="cast-modal-filter-panel" data-cast-filter-panel="date_facets"
                        {% if filterset.form.date_facets.value %}open{% endif %}>
-                <summary id="cast-date-facets-label-{{ page.pk }}">{% translate "Date" %}</summary>
+                <summary><span id="cast-date-facets-label-{{ page.pk }}">{% translate "Date" %}</span></summary>
                 <div class="cast-modal-filter-content">
                   <div class="cast-facet-group" data-cast-facet-group="date_facets" data-limit="12"
                        role="group" aria-labelledby="cast-date-facets-label-{{ page.pk }}">
@@ -68,7 +68,7 @@
             {% if "tag_facets" in filterset.form.fields %}
               <details class="cast-modal-filter-panel" data-cast-filter-panel="tag_facets"
                        {% if filterset.form.tag_facets.value %}open{% endif %}>
-                <summary id="cast-tag-facets-label-{{ page.pk }}">{% translate "Tags" %}</summary>
+                <summary><span id="cast-tag-facets-label-{{ page.pk }}">{% translate "Tags" %}</span></summary>
                 <div class="cast-modal-filter-content">
                   <div class="cast-facet-group" data-cast-facet-group="tag_facets" data-limit="12"
                        role="group" aria-labelledby="cast-tag-facets-label-{{ page.pk }}">
@@ -85,7 +85,7 @@
             {% if "category_facets" in filterset.form.fields %}
               <details class="cast-modal-filter-panel" data-cast-filter-panel="category_facets"
                        {% if filterset.form.category_facets.value %}open{% endif %}>
-                <summary id="cast-category-facets-label-{{ page.pk }}">{% translate "Categories" %}</summary>
+                <summary><span id="cast-category-facets-label-{{ page.pk }}">{% translate "Categories" %}</span></summary>
                 <div class="cast-modal-filter-content">
                   <div class="cast-facet-group" data-cast-facet-group="category_facets" data-limit="12"
                        role="group" aria-labelledby="cast-category-facets-label-{{ page.pk }}">
