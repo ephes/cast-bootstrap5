@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Name the date, tag and category filter groups in the search modal for screen
+  readers: each group of links is now a `role="group"` labelled by its panel
+  heading.
+
 - Publish the hash of the inline color-mode script as
   `cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH`, computed from the shipped
   script, so a Content-Security-Policy can allow it without a nonce.

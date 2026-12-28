@@ -55,9 +55,10 @@
             {% if "date_facets" in filterset.form.fields %}
               <details class="cast-modal-filter-panel" data-cast-filter-panel="date_facets"
                        {% if filterset.form.date_facets.value %}open{% endif %}>
-                <summary>{% translate "Date" %}</summary>
+                <summary id="cast-date-facets-label-{{ page.pk }}">{% translate "Date" %}</summary>
                 <div class="cast-modal-filter-content">
-                  <div class="cast-facet-group" data-cast-facet-group="date_facets" data-limit="12">
+                  <div class="cast-facet-group" data-cast-facet-group="date_facets" data-limit="12"
+                       role="group" aria-labelledby="cast-date-facets-label-{{ page.pk }}">
                     {{ filterset.form.date_facets }}
                   </div>
                 </div>
@@ -67,9 +68,10 @@
             {% if "tag_facets" in filterset.form.fields %}
               <details class="cast-modal-filter-panel" data-cast-filter-panel="tag_facets"
                        {% if filterset.form.tag_facets.value %}open{% endif %}>
-                <summary>{% translate "Tags" %}</summary>
+                <summary id="cast-tag-facets-label-{{ page.pk }}">{% translate "Tags" %}</summary>
                 <div class="cast-modal-filter-content">
-                  <div class="cast-facet-group" data-cast-facet-group="tag_facets" data-limit="12">
+                  <div class="cast-facet-group" data-cast-facet-group="tag_facets" data-limit="12"
+                       role="group" aria-labelledby="cast-tag-facets-label-{{ page.pk }}">
                     {{ filterset.form.tag_facets }}
                   </div>
                   <button type="button" class="cast-facet-toggle" data-cast-facet-toggle hidden>
@@ -83,9 +85,10 @@
             {% if "category_facets" in filterset.form.fields %}
               <details class="cast-modal-filter-panel" data-cast-filter-panel="category_facets"
                        {% if filterset.form.category_facets.value %}open{% endif %}>
-                <summary>{% translate "Categories" %}</summary>
+                <summary id="cast-category-facets-label-{{ page.pk }}">{% translate "Categories" %}</summary>
                 <div class="cast-modal-filter-content">
-                  <div class="cast-facet-group" data-cast-facet-group="category_facets" data-limit="12">
+                  <div class="cast-facet-group" data-cast-facet-group="category_facets" data-limit="12"
+                       role="group" aria-labelledby="cast-category-facets-label-{{ page.pk }}">
                     {{ filterset.form.category_facets }}
                   </div>
                 </div>

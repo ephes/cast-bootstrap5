@@ -428,6 +428,29 @@ def test_german_search_modal(german):
     assert modal.select_one("[type=submit]").get_text(strip=True) == "Suche"
 
 
+def test_search_modal_facet_groups_are_named_by_their_summary():
+    from django.template import Library
+
+    engine = Engine(dirs=[TEMPLATE_DIR], libraries={"i18n": "django.templatetags.i18n"})
+    crispy = Library()
+    crispy.filter("as_crispy_field", lambda field: field)
+    engine.template_libraries["crispy_forms_tags"] = crispy
+    names = {"date_facets": "Date", "tag_facets": "Tags", "category_facets": "Categories"}
+    context = Context({"filterset": {"form": {"fields": list(names)}}, "page": {"pk": 7}})
+    soup = BeautifulSoup(engine.get_template("_search_modal.html").render(context), "html.parser")
+
+    groups = {group["data-cast-facet-group"]: group for group in soup.select("[data-cast-facet-group]")}
+    assert groups.keys() == names.keys()
+    for name, label in names.items():
+        group = groups[name]
+        assert group.get("role") == "group"
+        # The widget is a div with links, so a label element could not name it.
+        named_by = soup.find_all(id=group["aria-labelledby"])
+        assert [element.name for element in named_by] == ["summary"]
+        assert named_by[0].get_text(strip=True) == label
+        assert named_by[0].parent is group.find_parent("details")
+
+
 @pytest.mark.parametrize("template_name", ERROR_PAGES)
 def test_error_pages_have_exactly_one_noindex(template_name):
     soup = render_page(template_name)
