@@ -525,6 +525,61 @@ def test_transcript_without_blog_is_indexable():
     assert not soup.find_all("meta", attrs={"name": "robots"})
 
 
+def render_post_list(template_name, posts, all_posts):
+    """Render the list part of a template with stand-ins for posts and their filterset."""
+    source = (TEMPLATE_DIR / template_name).read_text()
+    post_list = source[source.index('<div class="post-list">') : source.index("<footer>")]
+    engine = Engine(
+        loaders=[
+            (
+                "django.template.loaders.locmem.Loader",
+                {"cast/bootstrap5/list.html": post_list, "cast/bootstrap5/post_body.html": "<article></article>"},
+            ),
+            ("django.template.loaders.filesystem.Loader", [ROOT / "cast_bootstrap5" / "templates"]),
+        ],
+        libraries={"i18n": "django.templatetags.i18n"},
+    )
+    filterset = {"queryset": SimpleNamespace(exists=lambda: bool(all_posts))}
+    rendered = engine.get_template("cast/bootstrap5/list.html").render(
+        Context({"posts": posts, "filterset": filterset})
+    )
+    return BeautifulSoup(rendered, "html.parser")
+
+
+# The page and the part that HTMX paging swaps in.
+POST_LIST_TEMPLATES = ("blog_list_of_posts.html", "_list_of_posts_and_paging_controls.html")
+
+
+@pytest.mark.parametrize("template_name", POST_LIST_TEMPLATES)
+@pytest.mark.parametrize(
+    ("all_posts", "message"),
+    [(["post"], "No posts match the current filter combination."), ([], "No posts yet.")],
+)
+def test_empty_post_list_says_why(template_name, all_posts, message):
+    soup = render_post_list(template_name, [], all_posts)
+
+    assert soup.get_text(" ", strip=True) == message
+
+
+@pytest.mark.parametrize("template_name", POST_LIST_TEMPLATES)
+@pytest.mark.parametrize(
+    ("all_posts", "message"),
+    [(["post"], "Keine Beiträge entsprechen den gewählten Filtern."), ([], "Noch keine Beiträge.")],
+)
+def test_german_empty_post_list_says_why(german, template_name, all_posts, message):
+    soup = render_post_list(template_name, [], all_posts)
+
+    assert soup.get_text(" ", strip=True) == message
+
+
+@pytest.mark.parametrize("template_name", POST_LIST_TEMPLATES)
+def test_post_list_with_posts_has_no_empty_message(template_name):
+    soup = render_post_list(template_name, ["post"], ["post"])
+
+    assert len(soup.select("article")) == 1
+    assert soup.get_text(strip=True) == ""
+
+
 def test_german_pagination_label_is_translated(german):
     engine = Engine(dirs=[ROOT / "cast_bootstrap5" / "templates"], libraries={"i18n": "django.templatetags.i18n"})
     rendered = engine.get_template("cast/bootstrap5/pagination.html").render(

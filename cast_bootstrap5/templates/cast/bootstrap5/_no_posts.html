@@ -1,0 +1,9 @@
+{% load i18n %}
+{# The unfiltered posts tell an empty blog from filters without a match. has_active_filters does not know every filter parameter. #}
+<p class="text-body-secondary">
+  {% if filterset.queryset.exists %}
+    {% translate "No posts match the current filter combination." %}
+  {% else %}
+    {% translate "No posts yet." %}
+  {% endif %}
+</p>

@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-- Update dependencies.
+- Say so when a post list is empty: "No posts match the current filter
+  combination." for a search or filter without a match, "No posts yet." for a
+  blog or podcast without posts, both also in German. The page showed nothing
+  below its heading.
+
+- Update dependencies, among them undici 8.14.1 and tldts 7.6.10, which only the
+  JavaScript tests use.
 
 - Keep the feed, newsletter and error pages within the screen on phones. One
   long word in the page heading ("Abonnieren", "Newsletter") was wider than the

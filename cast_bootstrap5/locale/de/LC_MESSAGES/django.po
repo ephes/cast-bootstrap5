@@ -124,6 +124,15 @@ msgstr "Sortierung entfernen"
 msgid "Clear all"
 msgstr "Alle Filter zurücksetzen"
 
+#: templates/cast/bootstrap5/_no_posts.html
+#: templates/cast/bootstrap5/_search_modal.html
+msgid "No posts match the current filter combination."
+msgstr "Keine Beiträge entsprechen den gewählten Filtern."
+
+#: templates/cast/bootstrap5/_no_posts.html
+msgid "No posts yet."
+msgstr "Noch keine Beiträge."
+
 #: templates/cast/bootstrap5/_search_modal.html
 msgid "Filters cleared."
 msgstr "Filter zurückgesetzt."
@@ -205,10 +214,6 @@ msgstr "Kategorien"
 #: templates/cast/bootstrap5/styleguide/sections.html
 msgid "Ordering"
 msgstr "Sortierung"
-
-#: templates/cast/bootstrap5/_search_modal.html
-msgid "No posts match the current filter combination."
-msgstr "Keine Beiträge entsprechen den gewählten Filtern."
 
 #: templates/cast/bootstrap5/_search_trigger.html
 #: templates/cast/bootstrap5/blog_list_of_posts.html
