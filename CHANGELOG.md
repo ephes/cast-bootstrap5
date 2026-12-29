@@ -16,6 +16,13 @@
 - Update Vite to 7.3.8, parse5 to 8.1.1 and postcss-selector-parser to 7.2.1 for
   their advisories. The shipped bundles are unchanged.
 
+- Remove the static files `js/image-gallery-bs5.js`,
+  `js/image-gallery-bs5_with_prefetch.js` and `js/jquery/jquery-3.7.1.min.js`.
+  No template loads them; the gallery is part of the Vite bundle. A site
+  template that still loads one of them needs its own copy.
+
+- Report the right `cast_bootstrap5.__version__`; it still said 0.0.77.
+
 - Name the date, tag and category filter groups in the search modal for screen
   readers: each group of links is now a `role="group"` labelled by its panel
   heading.

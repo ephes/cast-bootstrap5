@@ -7,6 +7,8 @@ import pytest
 from packaging.markers import Marker
 from packaging.specifiers import SpecifierSet
 
+import cast_bootstrap5
+
 ROOT = Path(__file__).parents[1]
 
 
@@ -17,6 +19,12 @@ def test_django_cast_source_matches_develop_consumers():
         "git": "https://github.com/ephes/django-cast",
         "branch": "develop",
     }
+
+
+def test_package_reports_the_released_version():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+
+    assert cast_bootstrap5.__version__ == project["project"]["version"]
 
 
 def test_lock_covers_django_cast_develop_python_floor():
