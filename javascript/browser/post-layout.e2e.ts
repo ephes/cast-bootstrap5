@@ -62,3 +62,61 @@ test("long words in page headings fit phones", async ({ page }) => {
     await expect(page.locator("main > h1")).toHaveCSS("hyphenate-limit-chars", limit);
   }
 });
+
+test("long names fit narrow screens outside of posts", async ({ page }) => {
+  const word = "Donaudampfschifffahrtsgesellschaftskapitaenspatentpruefungskommission";
+  await page.setContent(`<!doctype html>
+    <html lang="de">
+    <nav class="navbar navbar-expand-lg"><div class="container-fluid">
+      <div class="collapse navbar-collapse show"><ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="/">${word}</a></li>
+      </ul></div>
+    </div></nav>
+    <header class="cast-hero"><div class="cast-hero-content">
+      <h1 class="blog-title">${word}</h1>
+      <div class="intro lead"><p>Mehr: <a href="/">https://example.com/${word}</a></p></div>
+    </div></header>
+    <main class="container">
+      <div class="cast-reading">
+        <h1>Feeds – ${word}</h1>
+        <nav class="cast-active-filters"><ul class="cast-filter-tags"><li class="cast-filter-tag">
+          <span class="text-body-secondary">Schlagwort:</span>
+          <span class="fw-semibold">${word}${word} (3)</span>
+          <a href="/" class="cast-filter-tag-remove">✕</a>
+        </li></ul></nav>
+      </div>
+      <div class="cast-date-facet-container">
+        <div class="cast-date-facet-item"><a href="/">${word} (3)</a></div>
+      </div>
+      <article class="transcript cast-reading">
+        <h1 class="h3">Transkript: ${word}</h1>
+        <div class="transcript-segment border rounded p-3 mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2 small">
+            <span class="badge text-bg-secondary">${word}${word}</span>
+            <time>00:00:05.000</time>
+          </div>
+          <p class="transcript-text mb-0">${word}${word}</p>
+        </div>
+      </article>
+    </main></html>`);
+  for (const file of ["bootstrap.min.css", "cast.css"]) {
+    await page.addStyleTag({ path: resolve(styles, file) });
+  }
+
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    // The hero cuts off what is too wide, so the page width alone does not show it.
+    const outside = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("body *"))
+        .filter(element => {
+          const { left, right } = element.getBoundingClientRect();
+          return left < 0 || right > innerWidth || element.scrollWidth > innerWidth;
+        })
+        .map(element => element.className || element.tagName));
+    expect(outside).toEqual([]);
+    // Only the name gives way, not the label in front of it.
+    const label = page.locator(".cast-filter-tag .text-body-secondary");
+    expect(await label.evaluate(element => element.getClientRects().length)).toBe(1);
+    expect((await label.boundingBox())?.height).toBeLessThan(30);
+  }
+});

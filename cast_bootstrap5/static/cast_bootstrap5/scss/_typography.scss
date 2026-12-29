@@ -351,9 +351,17 @@ hr {
 // -----------------------------------------------------------------------------
 // Content Width for Readability
 // -----------------------------------------------------------------------------
-// Allow long titles, links and comments to break only when they cannot fit.
+// Allow long titles, links, comments and names to break only when they cannot fit.
+// Unlike `anywhere`, `break-word` leaves the width of table columns alone.
+.cast-reading {
+  overflow-wrap: break-word;
+}
+
 .post-content,
-.post-card {
+.post-card,
+.cast-hero-content,
+.cast-filter-tag .fw-semibold,
+.transcript {
   overflow-wrap: anywhere;
 }
 

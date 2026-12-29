@@ -1031,7 +1031,7 @@ html:active-view-transition-type(cast-page)::view-transition-new(cast-post-image
     padding: 0.25rem 0.75rem;
     font-size: var(--cast-font-size-sm);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     background-color: var(--cast-bg-alt);
     border: 1px solid var(--cast-border);
     border-radius: 2rem;
@@ -1146,6 +1146,12 @@ html:active-view-transition-type(cast-page)::view-transition-new(cast-post-image
 
 .transcript-speaker {
   font-weight: var(--cast-font-weight-semibold);
+}
+
+// Bootstrap keeps badges on one line; a long speaker name has to wrap.
+.transcript-segment .badge {
+  text-align: start;
+  white-space: normal;
 }
 
 // -----------------------------------------------------------------------------
@@ -1427,6 +1433,11 @@ podlove-player {
 }
 
 @media (max-width: 991.98px) {
+  // Page titles in the collapsed menu; in the wide bar, links must not shrink.
+  .navbar-nav .nav-link {
+    overflow-wrap: anywhere;
+  }
+
   .navbar-collapse .cast-nav-actions {
     flex-direction: row;
     flex-wrap: wrap;

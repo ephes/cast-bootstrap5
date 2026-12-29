@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Break words that are wider than the screen. Long page titles in the menu of
+  narrow screens, search terms, tags and categories in the active filters, blog
+  titles on the feed page, and titles, text and speaker names on the transcript
+  page made the whole page scroll sideways. The page header cut off long blog
+  titles and descriptions, and long tags and categories ran out of the search
+  modal.
+
 - Say so when a post list is empty: "No posts match the current filter
   combination." for a search or filter without a match, "No posts yet." for a
   blog or podcast without posts, both also in German. The page showed nothing
