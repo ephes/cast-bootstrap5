@@ -6,6 +6,10 @@
   long word in the page heading ("Abonnieren", "Newsletter") was wider than the
   screen, and the whole page scrolled sideways. Such words are hyphenated now.
 
+- Arrow keys no longer page a closed HTMX gallery. After closing it, every left
+  or right arrow key on the page, also while writing a comment, loaded the
+  gallery modal again.
+
 - Update Vite to 7.3.8, parse5 to 8.1.1 and postcss-selector-parser to 7.2.1 for
   their advisories. The shipped bundles are unchanged.
 
