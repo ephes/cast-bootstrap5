@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Correct the installation steps in the README. They named `crispy_forms` a second
+  time, which stops Django, and left out the `DJANGO_VITE` entry of the theme, without
+  which every page in the theme answers with an error 500.
+
 - Break words that are wider than the screen. Long page titles in the menu of
   narrow screens, search terms, tags and categories in the active filters, blog
   titles on the feed page, and titles, text and speaker names on the transcript

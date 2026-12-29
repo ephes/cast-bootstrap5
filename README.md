@@ -12,30 +12,38 @@ To install the Bootstrap5 theme, you will need to run the following command in y
 pip install cast-bootstrap5
 ```
 
-### 2. Add to INSTALLED_APPS and set CRISPY_TEMPLATE_PACK
+### 2. Add the theme to your settings
 
-You will need to add `crispy_bootstrap5` and `cast_bootstrap5.apps.CastBootstrap5Config`
-to your INSTALLED_APPS in your Django settings. Also, if `crispy_forms` is not
-yet added, add it to INSTALLED_APPS.
-
-Then, set the CRISPY_TEMPLATE_PACK and CRISPY_ALLOWED_TEMPLATE_PACKS like so:
+Your project needs a working django-cast, see its
+[installation guide](https://django-cast.readthedocs.io/en/develop/installation.html).
+`CAST_APPS` of django-cast already contains `crispy_forms`; a second entry stops
+Django with "Application labels aren't unique". Add this at the end of your
+settings, after `INSTALLED_APPS` and `DJANGO_VITE`:
 
 ```python
-INSTALLED_APPS = [
-    ...,
-    'crispy_forms',
-    'crispy_bootstrap5',
-    'cast_bootstrap5.apps.CastBootstrap5Config',
-    ...
-]
+INSTALLED_APPS += ["crispy_bootstrap5", "cast_bootstrap5.apps.CastBootstrap5Config"]
 
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+
+# The JavaScript of the theme, next to the "cast" entry of django-cast
+DJANGO_VITE["cast-bootstrap5"] = {"static_url_prefix": "cast_bootstrap5/vite/"}
 ```
+
+Without the `DJANGO_VITE` entry every page in the `bootstrap5` theme answers with an
+error 500 ("Cannot find cast-bootstrap5 in DJANGO_VITE settings").
+
+Then collect the static files, also for `runserver`, because django-vite reads
+the manifest of the theme from `STATIC_ROOT`, and restart the server:
+
+```shell
+python manage.py collectstatic
+```
+
 ### 3. Set the theme in Wagtail admin
 
-You can set the theme to `bootstrap5` in the Wagtail admin for the
-complete site or just one blog.
+Select `bootstrap5` under **Settings → Template base directory** for the
+complete site, or in the field **Template base dir** of a single blog.
 
 ### End
 
