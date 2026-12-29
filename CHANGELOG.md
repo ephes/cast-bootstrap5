@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Show the image of an HTMX gallery that is opened in a post list. It opened
+  below its own backdrop: the page went grey, no image was visible, and only
+  the Escape key closed it. Going back with such a gallery open now closes it;
+  the backdrop stayed over the list and blocked it.
+
+- Follow a pagination link as an ordinary link when its HTMX request fails.
+  Without a connection or after a server error, tapping it did nothing.
+
+- Keep months, tags and categories in order in the search modal. After a filter
+  was removed again, the options it had hidden came back at the end of the list.
+
+- Keep the theme selection page within the screen on phones. Its heading was
+  wider than the screen in German.
+
+- Blur the page behind the sticky navigation bar in Safari before 18, where it
+  showed through the open menu.
+
 - Page the HTMX gallery with the arrow keys under the documented
   Content-Security-Policy. Without `unsafe-eval`, every key pressed on the page
   loaded the previous and the next image, also with the gallery closed. The

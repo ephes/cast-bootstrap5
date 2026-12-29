@@ -649,6 +649,12 @@ video {
     contain-intrinsic-size: auto;
   }
 
+  // content-visibility: auto lays out fixed descendants against the list, so an
+  // open HTMX gallery modal would end up in the list, below its backdrop.
+  &:has(.modal[aria-modal="true"]) {
+    content-visibility: visible;
+  }
+
   // Prevent compositor white-flash in dark mode: the transparent default
   // exposes uninitialised compositor layers during content-visibility repaints.
   [data-bs-theme="dark"] & {
@@ -1476,6 +1482,9 @@ podlove-player {
   position: sticky;
   top: 0;
   z-index: 1030;
+  // Safari before 18 only knows the prefix; without the blur, the page shows
+  // through the open menu.
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   background: color-mix(in srgb, var(--cast-surface) 60%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--cast-border) 30%, transparent);

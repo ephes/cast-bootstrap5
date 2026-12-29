@@ -539,6 +539,20 @@ export default class ImageGalleryBs5 extends HTMLElement {
 // Define the new web component
 ImageGalleryBs5.register("image-gallery-bs5");
 
+function closeModalAtOnce(modal: HTMLElement): void {
+    const instance = (window as unknown as { bootstrap?: any }).bootstrap?.Modal?.getInstance(modal);
+    if (!instance) return;
+    const animated = modal.classList.contains("fade");
+    modal.classList.remove("fade");
+    // Bootstrap ignores hide() while the modal is still opening or closing, so end
+    // that first. It waits for the dialog to open and for the modal to close.
+    for (const element of [modal.querySelector(".modal-dialog"), modal]) {
+        element?.dispatchEvent(new Event("transitionend"));
+    }
+    instance.hide();
+    if (animated) modal.classList.add("fade");
+}
+
 // For Back, htmx stores only the markup of its history element. An opened modal
 // lives at the end of the body, so the stored gallery would have none.
 document.addEventListener("htmx:beforeHistorySave", (event) => {
@@ -546,6 +560,9 @@ document.addEventListener("htmx:beforeHistorySave", (event) => {
     historyElement?.querySelectorAll("image-gallery-bs5").forEach((gallery) => {
         if (gallery instanceof ImageGalleryBs5) gallery.returnModal();
     });
+    // The modal of an HTMX gallery stays in the list. Close an open one, or its
+    // backdrop stays over the page that comes back.
+    historyElement?.querySelectorAll<HTMLElement>('.modal[aria-modal="true"]').forEach(closeModalAtOnce);
 });
 
 // Arrow keys page the open HTMX gallery (gallery_modal.html). A key filter in

@@ -23,6 +23,7 @@ type HtmxEventDetail = {
 };
 
 let activeRequest: XMLHttpRequest | undefined;
+let leavingPage = false;
 let requestGeneration = 0;
 let requestOrder = new WeakMap<XMLHttpRequest, number>();
 let sentRequests = 0;
@@ -154,6 +155,24 @@ function releaseActiveRequest(): void {
     activeRequest.removeEventListener(eventName, onTransportFailure);
   }
   activeRequest = undefined;
+  for (const eventName of LEAVING_EVENTS) window.removeEventListener(eventName, onLeaving, true);
+}
+
+function onLeaving(event: Event): void {
+  if (event.type === "click" && !(event.target instanceof Element && event.target.closest("a[href]"))) return;
+  leavingPage = true;
+}
+
+// htmx leaves the page as it is when a request fails, so a paging link would do
+// nothing. Follow the link instead: the browser or the server then shows the error.
+function followFailedPagingLink(event: Event): void {
+  if (!UNANSWERED_REQUEST_EVENTS.includes(event.type)) return;
+  const elt = (event as CustomEvent<HtmxEventDetail>).detail?.elt;
+  const link = elt instanceof Element
+    ? elt.closest<HTMLAnchorElement>(`${PAGING_AREA_SELECTOR} .pagination a[href]`)
+    : null;
+  // Leaving the page cancels the request too; that navigation must win.
+  if (link && !leavingPage) window.location.assign(link.href);
 }
 
 function schedulePagingMaskDeactivation(delayMs: number): void {
@@ -173,6 +192,8 @@ function admitPagingRequest(xhr: XMLHttpRequest, order: number): void {
   retireAreas();
   releaseActiveRequest();
   activeRequest = xhr;
+  leavingPage = false;
+  for (const eventName of LEAVING_EVENTS) window.addEventListener(eventName, onLeaving, true);
   // A detached HTMX trigger cannot bubble transport failures to the document.
   for (const eventName of XHR_FAILURE_EVENTS) {
     xhr.addEventListener(eventName, onTransportFailure);
@@ -204,6 +225,11 @@ function retireRequest(): void {
   requestGeneration++;
   syncPagingAreaPodlovePresence();
 }
+
+// Safari on iOS has no beforeunload, so another link or form counts from its use on.
+const LEAVING_EVENTS = ["beforeunload", "pagehide", "click", "submit"] as const;
+
+const UNANSWERED_REQUEST_EVENTS: readonly string[] = ["htmx:responseError", "htmx:sendError", "htmx:timeout"];
 
 // Transport failures have no response or settle event, so listen for them
 // alongside HTTP and swap errors.
@@ -354,6 +380,7 @@ export function initPagingContentVisibility(): void {
         return;
       }
       retireRequest();
+      followFailedPagingLink(event);
     };
     for (const eventName of FAILED_REQUEST_EVENTS) {
       doc.addEventListener(eventName, cleanupHandler);

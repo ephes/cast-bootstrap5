@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { resolve } from 'node:path';
 
 const js = (path: string) => resolve('../cast_bootstrap5/static/cast_bootstrap5/js', path);
@@ -6,12 +6,14 @@ const NEXT = '<a id="next" href="?page=2" hx-get="/page-2" hx-target="#paging-ar
 
 // Load a list page in htmx's history element, as blog_list_of_posts.html renders it.
 async function openList(page: Page, fixture: string, posts: string) {
+  // htmx caches pages under the pushed address, so Forward needs the full path.
+  const next = NEXT.replace('hx-push-url="', `hx-push-url="${fixture}`);
   await page.route('**/page-2', route => route.fulfill({ contentType: 'text/html', body: '<p>Page two</p>' }));
   await page.goto(fixture);
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
   await page.evaluate(html => {
     document.body.insertAdjacentHTML('beforeend', `<div id="paging-area" hx-history-elt>${html}</div>`);
-  }, posts + NEXT);
+  }, posts + next);
   await page.addScriptTag({ path: js('bootstrap5/bootstrap.bundle.min.js') });
   await page.addScriptTag({ path: js('htmx.min.js') });
 }
@@ -46,6 +48,97 @@ test('a gallery opened before paging still opens after Back', async ({ page }) =
   await expect(modal).toBeVisible();
   expect(page.url()).toBe(address);
 });
+
+test('the HTMX gallery opens above the list, and Back closes it', async ({ page }) => {
+  const styles = resolve('../cast_bootstrap5/static/cast_bootstrap5/css/bootstrap5');
+  await openList(page, '/browser/enhancements.html', `<p style="height: 1500px">Post</p>
+    <a id="open" href="/original.jpg" data-bs-toggle="modal" data-bs-target="#htmx-modal">Thumbnail</a>
+    <div id="htmx-modal" class="modal fade" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <button type="button" data-bs-dismiss="modal">Close</button></div></div></div>`);
+  for (const file of ['bootstrap.min.css', 'cast.css']) await page.addStyleTag({ path: resolve(styles, file) });
+  const modal = page.locator('#htmx-modal');
+  const backdrop = page.locator('.modal-backdrop');
+
+  await page.locator('#open').click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(modal).toBeHidden();
+  await expect(backdrop).toHaveCount(0);
+
+  // Page one, page two and back with buttons, then leave page one with its gallery open.
+  await nextPageAndBack(page);
+  await page.locator('#open').click();
+  await expect(modal).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#paging-area')).toHaveText('Page two');
+  await expect(backdrop).toHaveCount(0);
+  await expect(page.locator('body')).not.toHaveClass(/modal-open/);
+  await expect(page.locator('body')).toHaveCSS('overflow', 'visible');
+  await page.goBack();
+  await expect(page.locator('#open')).toBeVisible();
+  await expect(modal).toBeHidden();
+  await page.locator('#open').click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(modal).toBeHidden();
+});
+
+for (const [failure, fail] of [
+  ['no connection', { abort: 'connectionfailed' }],
+  ['a server error', { status: 502 }],
+] as const) {
+  test(`a paging link works as an ordinary link after ${failure}`, async ({ page }) => {
+    let requests = 0;
+    await page.route(url => url.pathname === '/paging-failure', route => {
+      const listing = '<div class="pagination"><a id="next" href="?page=2" hx-get="?page=2" hx-target="#paging-area" hx-push-url="true">Next</a></div>';
+      if (route.request().headers()['hx-request']) {
+        requests += 1;
+        return 'abort' in fail ? route.abort(fail.abort) : route.fulfill({ status: fail.status, body: 'Bad gateway' });
+      }
+      return route.fulfill({ contentType: 'text/html', body: route.request().url().includes('page=2')
+        ? '<h1>Page two</h1>'
+        : `<h1>Page one</h1><div id="paging-area" hx-history-elt>${listing}</div>
+          <script type="module" src="/src/theme/paging-content-visibility.ts"></script>` });
+    });
+    await page.goto('/paging-failure');
+    await page.addScriptTag({ path: js('htmx.min.js') });
+    await page.locator('#next').click();
+    await expect(page.locator('h1')).toHaveText('Page two');
+    expect(requests).toBe(1);
+    await page.goBack();
+    await expect(page.locator('h1')).toHaveText('Page one');
+  });
+}
+
+for (const unload of [true, false]) {
+  test(`a link clicked while paging loads wins over the paging request ${unload ? 'with' : 'without'} unload events`, async ({ page }) => {
+    // Safari on iOS has no beforeunload.
+    if (!unload) await page.addInitScript(() => {
+      for (const name of ['beforeunload', 'pagehide']) window.addEventListener(name, event => event.stopImmediatePropagation(), true);
+    });
+    let paging: Route | undefined;
+    await page.route('**/leave/**', async route => {
+      if (route.request().headers()['hx-request']) {
+        paging = route; // fails while the post loads
+        return;
+      }
+      const post = route.request().url().endsWith('/post');
+      if (post) {
+        await paging!.abort('connectionfailed');
+        await new Promise(done => setTimeout(done, 300));
+      }
+      return route.fulfill({ contentType: 'text/html', body: post ? '<h1>Post</h1>' : `<h1>List</h1>
+        <div id="paging-area" hx-history-elt><a id="post" href="/leave/post">Post</a>
+        <div class="pagination"><a id="next" href="?page=2" hx-get="?page=2" hx-target="#paging-area">Next</a></div></div>
+        <script type="module" src="/src/theme/paging-content-visibility.ts"></script>` });
+    });
+    await page.goto('/leave/list');
+    await page.addScriptTag({ path: js('htmx.min.js') });
+    await Promise.all([page.waitForRequest(request => 'hx-request' in request.headers()), page.locator('#next').click()]);
+    await page.locator('#post').click();
+    await expect(page.locator('h1')).toHaveText('Post');
+    await page.waitForTimeout(300);
+    await expect(page.locator('h1')).toHaveText('Post');
+  });
+}
 
 test('a player loaded before paging comes back once after Back', async ({ page }) => {
   await page.addInitScript(() => {

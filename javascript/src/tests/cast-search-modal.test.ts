@@ -742,6 +742,50 @@ describe("cast-search-modal", () => {
     expect(request.searchParams.get("category_facets")).toBeNull();
   });
 
+  it("puts options that come back after a narrower filter in their place", async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = buildModalMarkup({ dynamic: true });
+    const months = ["2026-04", "2026-03", "2026-02", "2026-01"];
+    const tags = ["boat", "harbour", "python", "wood"];
+    // The page lists the oldest month first, the endpoint the newest.
+    document.querySelector('[data-cast-facet-group="date_facets"] .cast-date-facet-container')!.innerHTML =
+      [...months].reverse().map(slug => `<div class="cast-date-facet-item"><a href="/blog/?date_facets=${slug}">${slug} (1)</a></div>`).join("");
+    document.querySelector('[data-cast-facet-group="tag_facets"] .cast-date-facet-container')!.innerHTML =
+      tags.map(slug => `<div class="cast-date-facet-item"><a href="/blog/?tag_facets=${slug}">${slug} (1)</a></div>`).join("");
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      const narrow = new URL(url, "http://testserver").searchParams.get("search") === "narrow";
+      const group = (slugs: string[], kept: string[]) => ({
+        selected: "",
+        all_count: 4,
+        options: slugs.map(slug => ({ slug, name: slug, count: !narrow || kept.includes(slug) ? 1 : 0 })),
+      });
+      return jsonResponse({
+        mode: "modal",
+        result_count: 4,
+        groups: { date_facets: group(months, ["2026-03"]), tag_facets: group(tags, ["python"]) },
+      });
+    }));
+    const listed = (name: string) =>
+      Array.from(document.querySelectorAll(`[data-cast-facet-group="${name}"] a:not(.cast-facet-all-option)`))
+        .map(link => link.textContent!.replace(" (1)", ""));
+    const searchInput = document.querySelector('input[name="search"]') as HTMLInputElement;
+    const search = async (value: string) => {
+      searchInput.value = value;
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(FACET_DEBOUNCE_MS + 10);
+    };
+    document.querySelector<HTMLButtonElement>("[data-cast-search-trigger]")!.click();
+
+    for (let round = 0; round < 2; round += 1) {
+      await search("narrow");
+      expect(listed("date_facets")).toEqual(["2026-03"]);
+      expect(listed("tag_facets")).toEqual(["python"]);
+      await search("");
+      expect(listed("date_facets")).toEqual(["2026-01", "2026-02", "2026-03", "2026-04"]);
+      expect(listed("tag_facets")).toEqual(tags);
+    }
+  });
+
   it("recalculates dynamic facets when search input changes and when it is cleared", async () => {
     vi.useFakeTimers();
     document.body.innerHTML = buildModalMarkup({ dynamic: true });

@@ -371,6 +371,8 @@ export default class CastSearchModal extends HTMLElement {
   private refreshFacetsOnOpen = false;
   private readonly resetTimers = new Set<ReturnType<typeof setTimeout>>();
   private readonly state: ModalState;
+  // Whether the page lists the options of a group in the endpoint's reverse order.
+  private readonly reversedFacetGroups = new Map<FacetGroupName, boolean>();
   private boundTriggerClick: () => void;
   private boundOverlayClick: (event: Event) => void;
   private boundCloseClick: () => void;
@@ -1077,7 +1079,7 @@ export default class CastSearchModal extends HTMLElement {
       fragment.appendChild(allItem);
     }
 
-    const normalizedOptions = this.orderOptionsByCurrentDom(groupName, group, dedupeFacetOptions(groupData.options));
+    const normalizedOptions = this.orderOptions(groupName, group, dedupeFacetOptions(groupData.options));
     normalizedOptions.forEach((option) => {
       const optionItem = this.createFacetOptionItem({
         groupName,
@@ -1157,40 +1159,32 @@ export default class CastSearchModal extends HTMLElement {
     });
   }
 
-  private orderOptionsByCurrentDom(
+  /**
+   * Keep the endpoint's order: it always lists every option, while options without
+   * posts are left out of the DOM and must return to their place. Only the direction
+   * follows the page, which lists the oldest month first and the endpoint the newest.
+   */
+  private orderOptions(
     groupName: FacetGroupName,
     group: HTMLElement,
     options: ModalFacetOption[]
   ): ModalFacetOption[] {
-    const currentOrder = new Map<string, number>();
-    let index = 0;
-    group.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((link) => {
-      const slug = getFacetValueFromLink(link, groupName);
-      if (!slug || currentOrder.has(slug)) {
-        return;
+    let reversed = this.reversedFacetGroups.get(groupName);
+    if (reversed === undefined) {
+      const rendered = Array.from(group.querySelectorAll<HTMLAnchorElement>("a[href]"))
+        .map((link) => getFacetValueFromLink(link, groupName))
+        .map((slug) => options.findIndex((option) => option.slug === slug))
+        .filter((index) => index >= 0);
+      if (rendered.length > 1) {
+        reversed = rendered[0] > rendered[rendered.length - 1];
+      } else {
+        // A filtered page may list one month only: put the oldest first, as it does.
+        reversed = groupName === "date_facets" && options.length > 1
+          && options[0].slug > options[options.length - 1].slug;
       }
-      currentOrder.set(slug, index);
-      index += 1;
-    });
-
-    if (currentOrder.size === 0) {
-      return options;
+      if (options.length > 1) this.reversedFacetGroups.set(groupName, reversed);
     }
-
-    return [...options].sort((left, right) => {
-      const leftIndex = currentOrder.get(left.slug);
-      const rightIndex = currentOrder.get(right.slug);
-      if (leftIndex !== undefined && rightIndex !== undefined) {
-        return leftIndex - rightIndex;
-      }
-      if (leftIndex !== undefined) {
-        return -1;
-      }
-      if (rightIndex !== undefined) {
-        return 1;
-      }
-      return 0;
-    });
+    return reversed ? [...options].reverse() : options;
   }
 
   private buildFacetHref(groupName: FacetGroupName, candidateValue: string): string {

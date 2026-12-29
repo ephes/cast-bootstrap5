@@ -46,6 +46,7 @@ test("long words in page headings fit phones", async ({ page }) => {
     <main class="container">
       <h1>Zugriff verweigert!</h1>
       <div class="cast-reading"><h1>Abonnieren – Python Podcast</h1></div>
+      <div class="cast-select-theme"><h1>Theme auswählen</h1></div>
     </main></html>`);
   for (const file of ["bootstrap.min.css", "cast.css"]) {
     await page.addStyleTag({ path: resolve(styles, file) });
