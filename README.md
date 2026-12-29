@@ -181,6 +181,12 @@ signed `gallery_token` with every modal request (required since django-cast
 the shared image itself is unchanged. Captions appear below thumbnails, not in
 the enlarged-image modal.
 
+The left and right arrow keys page the open HTMX gallery. The gallery bundle
+(`src/gallery/image-gallery-bs5.ts`), which the post and list pages load, clicks
+the button of the open modal whose `data-cast-gallery-key` names the key. A key
+filter in `data-hx-trigger` would need `'unsafe-eval'` in the site’s
+Content-Security-Policy; without it htmx reacts to every key.
+
 The gallery labels (close button, modal heading, thumbnail and full-size links,
 previous/next buttons) are translatable. The JavaScript gallery creates its
 previous/next buttons and its loading and error messages itself; `gallery.html`

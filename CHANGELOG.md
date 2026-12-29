@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Page the HTMX gallery with the arrow keys under the documented
+  Content-Security-Policy. Without `unsafe-eval`, every key pressed on the page
+  loaded the previous and the next image, also with the gallery closed. The
+  gallery bundle handles the keys now, for buttons with
+  `data-cast-gallery-key`. A site's own `gallery_modal.html` keeps its
+  behavior; to take over the fix, copy the two triggers from the theme.
+
 - Correct the installation steps in the README. They named `crispy_forms` a second
   time, which stops Django, and left out the `DJANGO_VITE` entry of the theme, without
   which every page in the theme answers with an error 500.

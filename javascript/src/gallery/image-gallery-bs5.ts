@@ -547,3 +547,12 @@ document.addEventListener("htmx:beforeHistorySave", (event) => {
         if (gallery instanceof ImageGalleryBs5) gallery.returnModal();
     });
 });
+
+// Arrow keys page the open HTMX gallery (gallery_modal.html). A key filter in
+// data-hx-trigger would need 'unsafe-eval' in a Content-Security-Policy.
+document.addEventListener("keyup", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.target instanceof Element
+        && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    document.querySelector<HTMLElement>(`.modal.show [data-cast-gallery-key="${event.key}"]`)?.click();
+});

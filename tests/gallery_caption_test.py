@@ -233,6 +233,17 @@ def test_modal_navigation_carries_the_signed_gallery_token():
         }
 
 
+def test_modal_navigation_needs_no_script_evaluation():
+    soup = render_gallery_modal()
+
+    # htmx evaluates a [filter] as code. A CSP without 'unsafe-eval' blocks that,
+    # and htmx then sends the request for every key.
+    for button_id, key in [("data-prev", "ArrowLeft"), ("data-next", "ArrowRight")]:
+        button = soup.find(id=button_id)
+        assert button["data-hx-trigger"] == "click"
+        assert button["data-cast-gallery-key"] == key
+
+
 def like_trans_real(gettext_function):
     """Keep template literals safe after translation, as django's trans_real does."""
     from django.utils.safestring import SafeData, mark_safe
