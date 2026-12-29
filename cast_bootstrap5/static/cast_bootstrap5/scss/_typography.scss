@@ -371,6 +371,25 @@ article > .content {
   margin-top: var(--space-flow);
 }
 
+// Page headings at the full h1 size (feed, newsletter and error pages): one long
+// word is wider than a phone and would make the whole page scroll sideways. The
+// limit keeps words whole that have room, such as "gefunden" from 385px on.
+@media (max-width: 575.98px) {
+  main > h1,
+  .cast-reading > h1 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 9;
+  }
+}
+
+@media (max-width: 384px) {
+  main > h1,
+  .cast-reading > h1 {
+    hyphenate-limit-chars: 8;
+  }
+}
+
 // Full width when needed
 .content-full {
   max-width: none;

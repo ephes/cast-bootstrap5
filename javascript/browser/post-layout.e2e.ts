@@ -39,3 +39,26 @@ for (const theme of ["light", "dark"]) {
     }
   });
 }
+
+test("long words in page headings fit phones", async ({ page }) => {
+  await page.setContent(`<!doctype html>
+    <html lang="de">
+    <main class="container">
+      <h1>Zugriff verweigert!</h1>
+      <div class="cast-reading"><h1>Abonnieren – Python Podcast</h1></div>
+    </main></html>`);
+  for (const file of ["bootstrap.min.css", "cast.css"]) {
+    await page.addStyleTag({ path: resolve(styles, file) });
+  }
+
+  for (const width of [430, 390, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+
+  // Without the limit Safari hyphenates words that fit ("nicht ge-funden"); Chromium does not.
+  for (const [width, limit] of [[390, "9"], [375, "8"]] as const) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect(page.locator("main > h1")).toHaveCSS("hyphenate-limit-chars", limit);
+  }
+});

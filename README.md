@@ -869,6 +869,10 @@ the available line width. This also covers titles and comments. Rich text
 iframes shrink to fit the paragraph block, keeping their configured height.
 Preformatted code still scrolls inside its own block.
 
+On phones, the page headings of the feed, newsletter and error pages hyphenate
+words that are wider than the screen: nine letters or more, on phones up to
+384px wide eight letters or more.
+
 Consecutive plain blockquotes merge into one quote with lines in their original
 order. Only blockquotes without semantic attributes, separated by ASCII HTML whitespace,
 are eligible. Partially enhanced quotes retain existing line wrappers and wrap

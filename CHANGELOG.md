@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep the feed, newsletter and error pages within the screen on phones. One
+  long word in the page heading ("Abonnieren", "Newsletter") was wider than the
+  screen, and the whole page scrolled sideways. Such words are hyphenated now.
+
 - Update Vite to 7.3.8, parse5 to 8.1.1 and postcss-selector-parser to 7.2.1 for
   their advisories. The shipped bundles are unchanged.
 
