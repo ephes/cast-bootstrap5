@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update dependencies.
+
 - Keep the feed, newsletter and error pages within the screen on phones. One
   long word in the page heading ("Abonnieren", "Newsletter") was wider than the
   screen, and the whole page scrolled sideways. Such words are hyphenated now.
