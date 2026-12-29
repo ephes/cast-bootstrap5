@@ -10,6 +10,9 @@
   or right arrow key on the page, also while writing a comment, loaded the
   gallery modal again.
 
+- Leave out the "Podcast Feeds" table on the feed page of a podcast without
+  episodes. It had no rows.
+
 - Update Vite to 7.3.8, parse5 to 8.1.1 and postcss-selector-parser to 7.2.1 for
   their advisories. The shipped bundles are unchanged.
 

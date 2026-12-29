@@ -505,6 +505,20 @@ def test_transcript_and_feed_detail_follow_blog_noindex(template_name, context, 
     assert soup.find("meta", attrs={"charset": "utf-8"})
 
 
+def test_feed_detail_lists_podcast_feeds_only_when_there_are_some():
+    # django-cast leaves out formats without an episode, so a new podcast has no feed to list.
+    context = {"is_podcast": True, "blog": SimpleNamespace(noindex=False, title="Blog")}
+    feed = {"format_label": "MP3", "rss_url": "/feed/mp3/rss.xml", "atom_url": "/feed/mp3/atom.xml"}
+
+    soup = render_page("feed_detail.html", {**context, "podcast_feeds": [feed]})
+    assert [link["href"] for link in soup.select("table a")] == ["/feed/mp3/rss.xml", "/feed/mp3/atom.xml"]
+    assert "Podcast Feeds" in [heading.get_text() for heading in soup.find_all("h2")]
+
+    soup = render_page("feed_detail.html", {**context, "podcast_feeds": []})
+    assert not soup.find("table")
+    assert "Podcast Feeds" not in [heading.get_text() for heading in soup.find_all("h2")]
+
+
 def test_transcript_without_blog_is_indexable():
     soup = render_page("transcript.html", {"transcript": {"transcripts": []}, "episode": None})
 
@@ -563,6 +577,7 @@ def test_newsletter_pages_render_in_the_theme_shell(language, title):
             "newsletter_base_template": NEWSLETTER_SHELL,
             "blog": SimpleNamespace(title="Blog", is_podcast=False, noindex=False),
             "form": newsletter_form_stub(),
+            "newsletter_form_template": f"cast/newsletter/{language}/form.html",
             "subscribe_url": "/newsletter/blog/",
         },
     )

@@ -61,9 +61,9 @@ Documentation = "https://github.com/ephes/cast-bootstrap5#readme"
 Source = "https://github.com/ephes/cast-bootstrap5"
 
 
-# django-cast 0.2.67 is not on PyPI yet. Until it is, uv installs it from this
+# The theme is developed against unreleased django-cast: uv installs it from the
 # develop branch, matching uv consumers that also track develop. Published
-# metadata keeps `django-cast>=0.2.67`; drop this block after the release.
+# metadata keeps `django-cast>=0.2.67`.
 [tool.uv.sources]
 django-cast = { git = "https://github.com/ephes/django-cast", branch = "develop" }
 

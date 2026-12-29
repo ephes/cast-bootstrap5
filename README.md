@@ -157,8 +157,7 @@ When django-cast provides the `cast_feed_alternates` tag, the theme includes
 its feed discovery links in the head. Site overrides of `additionalheaders`
 can keep these links with `{{ block.super }}` or supply their own. Overrides
 calling `bootstrap5_feed_alternates` directly must load both libraries with
-`{% load cast_extras cast_bootstrap5_feeds %}`. The current development lock
-predates both the post teaser and the core feed tag.
+`{% load cast_extras cast_bootstrap5_feeds %}`.
 
 ## Gallery captions
 
@@ -635,12 +634,12 @@ done
 )
 ```
 
-django-cast 0.2.67 is not on PyPI yet, so `[tool.uv.sources]` in
+The theme is developed against unreleased django-cast, so `[tool.uv.sources]` in
 `pyproject.toml` tracks the django-cast `develop` branch for uv, matching the
 source used by homepage and python-podcast. A commit-specific source here
 conflicts with those consumers' branch source when uv resolves Git dependencies.
 Published package metadata keeps the plain `django-cast>=0.2.67` requirement.
-Remove the source block once 0.2.67 is released.
+Update the locked commit with `uv lock --upgrade-package django-cast`.
 
 Sites can upgrade the theme by setting their cast-bootstrap5 Git `rev` to the
 new theme commit and running `uv lock --upgrade-package cast-bootstrap5`; keep
