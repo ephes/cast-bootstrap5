@@ -6,6 +6,11 @@
   time, which stops Django, and left out the `DJANGO_VITE` entry of the theme, without
   which every page in the theme answers with an error 500.
 
+- Give the syntax highlighting of code blocks a contrast of at least 4.5:1 in
+  light and dark mode. Comments, exceptions and other parts of the code were too
+  faint. The hues stay the same. The colors also hold on the code backgrounds of
+  wersdoerfer.de and python-podcast.de.
+
 - Break words that are wider than the screen. Long page titles in the menu of
   narrow screens, search terms, tags and categories in the active filters, blog
   titles on the feed page, and titles, text and speaker names on the transcript
