@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Update Vite to 7.3.8, parse5 to 8.1.1 and postcss-selector-parser to 7.2.1 for
+  their advisories. The shipped bundles are unchanged.
+
 - Name the date, tag and category filter groups in the search modal for screen
   readers: each group of links is now a `role="group"` labelled by its panel
   heading.
