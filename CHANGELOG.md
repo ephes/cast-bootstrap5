@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- List the newest month first in the search modal also when it was opened on a page
+  filtered to a single month. Going back to all months put the oldest first.
+
 - Show the image of an HTMX gallery that is opened in a post list. It opened
   below its own backdrop: the page went grey, no image was visible, and only
   the Escape key closed it. Going back with such a gallery open now closes it;

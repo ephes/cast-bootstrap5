@@ -1162,7 +1162,8 @@ export default class CastSearchModal extends HTMLElement {
   /**
    * Keep the endpoint's order: it always lists every option, while options without
    * posts are left out of the DOM and must return to their place. Only the direction
-   * follows the page, which lists the oldest month first and the endpoint the newest.
+   * follows the page: django-cast up to 0.2.70 lists the oldest month first there, the
+   * endpoint always the newest. A page with a single month shows no direction.
    */
   private orderOptions(
     groupName: FacetGroupName,
@@ -1175,13 +1176,7 @@ export default class CastSearchModal extends HTMLElement {
         .map((link) => getFacetValueFromLink(link, groupName))
         .map((slug) => options.findIndex((option) => option.slug === slug))
         .filter((index) => index >= 0);
-      if (rendered.length > 1) {
-        reversed = rendered[0] > rendered[rendered.length - 1];
-      } else {
-        // A filtered page may list one month only: put the oldest first, as it does.
-        reversed = groupName === "date_facets" && options.length > 1
-          && options[0].slug > options[options.length - 1].slug;
-      }
+      reversed = rendered.length > 1 && rendered[0] > rendered[rendered.length - 1];
       if (options.length > 1) this.reversedFacetGroups.set(groupName, reversed);
     }
     return reversed ? [...options].reverse() : options;

@@ -786,6 +786,34 @@ describe("cast-search-modal", () => {
     }
   });
 
+  it("lists the newest month first when a page with a single month is widened", async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = buildModalMarkup({ dynamic: true });
+    const months = ["2026-04", "2026-03", "2026-02", "2026-01"];
+    document.querySelector('[data-cast-facet-group="date_facets"] .cast-date-facet-container')!.innerHTML =
+      '<div class="cast-date-facet-item"><a class="selected" href="/blog/?date_facets=2026-02">2026-02 (1)</a></div>';
+    vi.stubGlobal("fetch", vi.fn(() => jsonResponse({
+      mode: "modal",
+      result_count: 4,
+      groups: {
+        date_facets: { selected: "", all_count: 4, options: months.map(slug => ({ slug, name: slug, count: 1 })) },
+      },
+    })));
+    const searchInput = document.querySelector('input[name="search"]') as HTMLInputElement;
+    document.querySelector<HTMLButtonElement>("[data-cast-search-trigger]")!.click();
+
+    // The second round reuses the direction remembered in the first one.
+    for (const value of ["a", "b"]) {
+      searchInput.value = value;
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(FACET_DEBOUNCE_MS + 10);
+      const links = document.querySelectorAll(
+        '[data-cast-facet-group="date_facets"] a:not(.cast-facet-all-option)'
+      );
+      expect(Array.from(links, link => link.textContent!.replace(" (1)", ""))).toEqual(months);
+    }
+  });
+
   it("recalculates dynamic facets when search input changes and when it is cleared", async () => {
     vi.useFakeTimers();
     document.body.innerHTML = buildModalMarkup({ dynamic: true });
@@ -905,7 +933,7 @@ describe("cast-search-modal", () => {
       const href = link.getAttribute("href") ?? "";
       return new URL(href, "http://testserver").searchParams.get("date_facets");
     });
-    expect(dateSlugs).toEqual(["2026-01", "2026-02"]);
+    expect(dateSlugs).toEqual(["2026-02", "2026-01"]);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const form = document.querySelector("form") as HTMLFormElement;
